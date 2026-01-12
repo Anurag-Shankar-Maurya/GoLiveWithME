@@ -73,7 +73,7 @@ class LiveAudioConsumer(AsyncWebsocketConsumer):
             await self.close()
             return
 
-        self.video_mode = self.scope['url_route']['kwargs']['mode']
+        self.modes = self.scope['url_route']['kwargs']['modes'].split(',')
         await self.accept()
 
         try:
@@ -83,17 +83,21 @@ class LiveAudioConsumer(AsyncWebsocketConsumer):
             ):
                 self.session = session
                 self.audio_in_queue = asyncio.Queue()
-                self.out_queue = asyncio.Queue(maxsize=5)
+                self.out_queue = asyncio.Queue(maxsize=10) # Increased maxsize for multiple inputs
 
                 # Start tasks
                 tg.create_task(self.send_realtime())
-                tg.create_task(self.listen_audio())
-                if self.video_mode == "camera":
-                    tg.create_task(self.get_frames())
-                elif self.video_mode == "screen":
-                    tg.create_task(self.get_screen())
                 tg.create_task(self.receive_audio())
                 tg.create_task(self.play_audio())
+
+                if "audio" in self.modes:
+                    tg.create_task(self.listen_audio())
+                
+                if "camera" in self.modes:
+                    tg.create_task(self.get_frames())
+                
+                if "screen" in self.modes:
+                    tg.create_task(self.get_screen())
 
                 # Keep the connection alive
                 while True:

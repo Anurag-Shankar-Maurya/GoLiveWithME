@@ -149,9 +149,9 @@
     <div class="title-area">
         <h1>Talk to Gemini live</h1>
         <div class="button-group">
-            <button class="btn btn-active" title="Audio Only"><i class="fas fa-microphone"></i> Talk</button>
-            <button class="btn" title="Enable Camera"><i class="fas fa-video"></i> Webcam</button>
-            <button class="btn" title="Share Screen"><i class="fas fa-desktop"></i> Share Screen</button>
+            <button class="btn mode-toggle" data-mode="audio" title="Toggle Audio"><i class="fas fa-microphone"></i> Talk</button>
+            <button class="btn mode-toggle" data-mode="camera" title="Toggle Camera"><i class="fas fa-video"></i> Webcam</button>
+            <button class="btn mode-toggle" data-mode="screen" title="Toggle Screen Share"><i class="fas fa-desktop"></i> Share Screen</button>
         </div>
     </div>
 
@@ -267,25 +267,67 @@
 
 {% block extra_js %}
 <script>
-    const websocketUrl = '{{ websocket_url }}';
     let websocket = null;
+    let activeModes = new Set(['audio']); // Default to audio
+    
     const messagesDiv = document.getElementById('messages');
     const messageInput = document.getElementById('messageInput');
     const sendButton = document.getElementById('sendButton');
     const statusDiv = document.getElementById('status');
+    const modeToggles = document.querySelectorAll('.mode-toggle');
+
+    function addMessage(sender, text) {
+        console.log(`${sender}: ${text}`);
+        if (messagesDiv.style.display !== 'none') {
+            const el = document.createElement('div');
+            el.innerHTML = `<strong>${sender}:</strong> ${text}`;
+            messagesDiv.appendChild(el);
+            messagesDiv.scrollTop = messagesDiv.scrollHeight;
+        }
+    }
+
+    // Initialize button states
+    modeToggles.forEach(btn => {
+        if (activeModes.has(btn.dataset.mode)) {
+            btn.classList.add('btn-active');
+        }
+        
+        btn.addEventListener('click', () => {
+            const mode = btn.dataset.mode;
+            if (activeModes.has(mode)) {
+                if (activeModes.size > 1) { // Don't allow 0 modes
+                    activeModes.delete(mode);
+                    btn.classList.remove('btn-active');
+                    reconnect();
+                }
+            } else {
+                activeModes.add(mode);
+                btn.classList.add('btn-active');
+                reconnect();
+            }
+        });
+    });
+
+    function getWebsocketUrl() {
+        const modesStr = Array.from(activeModes).join(',');
+        const protocol = window.location.protocol === 'https:' ? 'wss' : 'ws';
+        return `${protocol}://${window.location.host}/ws/live-audio/${modesStr}/`;
+    }
 
     function connect() {
-        websocket = new WebSocket(websocketUrl);
+        if (websocket) return;
+
+        const url = getWebsocketUrl();
+        websocket = new WebSocket(url);
 
         websocket.onopen = function(event) {
             statusDiv.textContent = 'Connected';
             statusDiv.style.color = '#28a745';
-            console.log('Connected to live session');
+            addMessage('System', `Connected with: ${Array.from(activeModes).join(', ')}`);
         };
 
         websocket.onmessage = function(event) {
-            console.log('Message from server: ', event.data);
-            // In a real app, you might display some overlay or transcript here
+            addMessage('Gemini', event.data);
         };
 
         websocket.onclose = function(event) {
@@ -294,7 +336,7 @@
         };
 
         websocket.onerror = function(error) {
-            console.error('WebSocket error occurred');
+            addMessage('Error', 'WebSocket connection error');
         };
     }
 
@@ -305,11 +347,19 @@
         }
     }
 
+    function reconnect() {
+        disconnect();
+        statusDiv.textContent = 'Reconnecting...';
+        statusDiv.style.color = '#ffc107';
+        // Small delay to allow server cleanup
+        setTimeout(connect, 500);
+    }
+
     function sendMessage(message) {
         if (websocket && websocket.readyState === WebSocket.OPEN) {
             websocket.send(message);
             messageInput.value = '';
-            console.log('Sent: ' + message);
+            addMessage('You', message);
         }
     }
 

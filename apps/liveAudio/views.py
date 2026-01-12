@@ -10,12 +10,11 @@ def home_view(request):
 
 
 @login_required
-def live_audio_view(request, mode='camera'):
+def live_audio_view(request, mode='audio'):
     """
     View for the live audio interface.
     """
     context = {
         'mode': mode,
-        'websocket_url': f'ws://localhost:8000/ws/live-audio/{mode}/',
     }
     return render(request, 'liveAudio/live_audio.html', context)
