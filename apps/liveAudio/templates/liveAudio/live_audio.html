@@ -255,22 +255,22 @@
 
     <div class="sidebar-section">
         <h3>Native Audio Features</h3>
-        <div class="sidebar-control">
-            <span>Affective Dialog</span>
-            <label class="toggle-switch">
-                <input type="checkbox" id="config-affective" onchange="handleFeatureCompatibility()">
-                <span class="slider"></span>
-            </label>
-        </div>
-        <small style="color: #555; display: block; margin-bottom: 1rem;">Adapts response style to input expression</small>
-        
-        <div class="sidebar-control">
-            <span>Proactive Audio</span>
-            <label class="toggle-switch">
-                <input type="checkbox" id="config-proactive" onchange="handleFeatureCompatibility()">
-                <span class="slider"></span>
-            </label>
-        </div>
+                <div class="sidebar-control">
+                    <span>Affective Dialog <i class="fas fa-info-circle" title="Requires AUDIO response mode"></i></span>
+                    <label class="toggle-switch">
+                        <input type="checkbox" id="config-affective" class="native-feature-toggle" onchange="handleFeatureCompatibility()">
+                        <span class="slider"></span>
+                    </label>
+                </div>
+                <small id="affective-warning" style="color: #ff9800; display: none; margin-bottom: 1rem;">Switch to AUDIO mode to enable</small>
+                                
+                <div class="sidebar-control">
+                    <span>Proactive Audio <i class="fas fa-info-circle" title="Automatically manages responses"></i></span>
+                    <label class="toggle-switch">
+                        <input type="checkbox" id="config-proactive" class="native-feature-toggle" onchange="handleFeatureCompatibility()">
+                        <span class="slider"></span>
+                    </label>
+                </div>
         <small style="color: #555; display: block; margin-bottom: 1rem;">Model decides when to respond</small>
         
         <div class="api-version-notice" id="api-version-notice" style="background: #332200; padding: 8px; border-radius: 4px; margin-top: 0.5rem; display: none;">
@@ -425,7 +425,13 @@
         opacity: 0.5;
         pointer-events: none;
     }
-</style>
+    .feature-warning {
+        background: #332200;
+        padding: 4px 8px;
+        border-radius: 4px;
+        margin-top: 4px;
+    }
+    </style>
 {% endblock %}
 
 {% block extra_js %}
@@ -716,11 +722,30 @@
         disconnect();
     });
 
+    // Enhanced UI validation
+    function validateFeatureCompatibility() {
+        handleFeatureCompatibility();  // Existing logic
+        
+        // New validation indicators
+        const responseModality = document.getElementById('config-response-modality').value;
+        const usingText = responseModality === 'TEXT';
+        
+        // Show/hide native feature warnings
+        document.getElementById('affective-warning').style.display = 
+            usingText && document.getElementById('config-affective').checked ? 'block' : 'none';
+            
+        // Disable native features when in TEXT mode
+        document.querySelectorAll('.native-feature-toggle').forEach(el => {
+            el.disabled = usingText;
+            if (usingText) el.checked = false;
+        });
+    }
+
     // Initialize UI state
     document.addEventListener('DOMContentLoaded', function() {
         handleThinkingToggle();
         handleVadToggle();
-        handleFeatureCompatibility();
+        validateFeatureCompatibility();
         updateActiveFeatures();
         
         // Add change listeners to all config inputs
@@ -730,4 +755,3 @@
     });
 </script>
 {% endblock %}
-

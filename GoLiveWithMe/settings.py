@@ -22,6 +22,13 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # SECURITY WARNING: keep the secret key used in production secret!
 SECRET_KEY = 'django-insecure-@_!4ah6b^edh@h(e34bcl_gpfdcj4u1cr(&xo1p_3!m5h!zqyd'
 
+# Gemini API Security Configuration
+GEMINI_CONFIG_LIMITS = {
+    'MAX_THINKING_BUDGET': 16000,
+    'ENABLED_VOICES': ['Aoede', 'Kore', 'Charon', 'Fenrir'],
+    'ALLOWED_MODALITIES': ['AUDIO', 'TEXT'],
+    'V1ALPHA_WHITELIST': ['affective_dialog', 'proactive_audio']
+}
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
@@ -130,4 +137,3 @@ STATIC_URL = 'static/'
 # Auth redirects
 LOGIN_REDIRECT_URL = 'liveAudio:home'
 LOGOUT_REDIRECT_URL = 'liveAudio:home'
-
