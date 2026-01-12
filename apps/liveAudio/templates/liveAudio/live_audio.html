@@ -543,17 +543,20 @@
                     activeModes.add(mode);
                     btn.setAttribute('data-active', 'true');
                 }
-                
-                if (websocket) {
-                    reconnect();
+
+                if (websocket && websocket.readyState === WebSocket.OPEN) {
+                    // Send mode change to existing session instead of reconnecting
+                    websocket.send(JSON.stringify({
+                        type: 'change_modes',
+                        modes: Array.from(activeModes)
+                    }));
                 }
             });
         });
 
         function getWebsocketUrl() {
-            const modesStr = Array.from(activeModes).join(',');
             const protocol = window.location.protocol === 'https:' ? 'wss' : 'ws';
-            return `${protocol}://${window.location.host}/ws/live-audio/${modesStr}/`;
+            return `${protocol}://${window.location.host}/ws/live-audio/`;
         }
 
         function connect() {
@@ -573,40 +576,50 @@
                 pulseRing.classList.add('recording-pulse');
                 pulseRing.classList.remove('opacity-0');
 
+                // Retrieve stored session handle for resumption
+                const storedHandle = localStorage.getItem('lastSessionHandle');
+
                 // Build comprehensive configuration from all sidebar options
                 const config = {
+                    // Session resumption
+                    session_handle: storedHandle,
+
                     // Basic settings
                     voice: document.getElementById('config-voice').value,
                     system_instructions: document.getElementById('systemInstructions').value,
                     temperature: parseFloat(document.getElementById('param-temp').value),
                     top_p: parseFloat(document.getElementById('param-top-p').value),
-                    
+
                     // Response modality
                     response_modality: document.getElementById('config-response-modality').value,
                     media_resolution: document.getElementById('config-media-resolution').value,
-                    
+
                     // Native Audio Features (v1alpha)
                     affective_dialog: document.getElementById('config-affective').checked,
                     proactive_audio: document.getElementById('config-proactive').checked,
-                    
+
                     // Transcription
                     input_transcription: document.getElementById('config-input-transcription').checked,
                     output_transcription: document.getElementById('config-output-transcription').checked,
-                    
+
                     // Thinking Mode
                     thinking_enabled: document.getElementById('config-thinking').checked,
                     thinking_budget: parseInt(document.getElementById('config-budget').value),
                     include_thoughts: document.getElementById('config-include-thoughts').checked,
-                    
+
                     // VAD Configuration
                     vad_enabled: document.getElementById('config-vad').checked,
                     start_sensitivity: document.getElementById('config-start-sensitivity').value,
                     end_sensitivity: document.getElementById('config-end-sensitivity').value,
                     silence_duration: parseInt(document.getElementById('config-silence-duration').value),
-                    
+
                     // Turn Coverage
                     turn_coverage: document.getElementById('config-turn-coverage').value
                 };
+
+                if (storedHandle) {
+                    addMessage('System', 'Attempting to resume previous session...');
+                }
                 
                 websocket.send(JSON.stringify({
                     type: 'setup',
@@ -615,35 +628,43 @@
                 
                 // Show active features
                 updateActiveFeatures();
-                addMessage('System', 'Live session started with your configuration');
+                const sessionMsg = storedHandle
+                    ? 'Live session resumed with your configuration'
+                    : 'Live session started with your configuration';
+                addMessage('System', sessionMsg);
             };
 
+            // Handle mode change responses
             websocket.onmessage = function(event) {
                 try {
                     const data = JSON.parse(event.data);
-                    
+
                     // Handle different message types
                     switch(data.type) {
                         case 'error':
                             addMessage('Error', data.message);
                             break;
-                            
+
+                        case 'modes_changed':
+                            addMessage('System', `Modes updated: ${data.modes.join(', ')}`);
+                            break;
+
                         case 'session_update':
                             // Store session handle for resumption
                             localStorage.setItem('lastSessionHandle', data.handle);
                             addMessage('System', 'Session updated - handle saved');
                             break;
-                            
+
                         case 'go_away':
                             // Show connection warning
                             const minsLeft = Math.ceil(data.time_left / 60);
                             addMessage('Warning', `Connection will close in ${minsLeft} minutes`);
                             break;
-                            
+
                         case 'generation_complete':
                             // addMessage('System', 'Generation completed'); // Optional: Too noisy
                             break;
-                            
+
                         default:
                             addMessage('Gemini', event.data);
                     }
@@ -673,12 +694,7 @@
             }
         }
 
-        function reconnect() {
-            disconnect();
-            statusDiv.textContent = 'Updating...';
-            statusDiv.className = "text-xs px-2 py-1 rounded bg-yellow-500/10 text-yellow-400 border border-yellow-500/20";
-            setTimeout(connect, 500);
-        }
+
 
         startBtn.addEventListener('click', () => {
             // Enforce audio is on

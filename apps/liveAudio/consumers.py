@@ -57,12 +57,13 @@ pya = pyaudio.PyAudio()
 class LiveAudioConsumer(AsyncWebsocketConsumer):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.modes = None
+        self.modes = set(['audio'])  # Default to audio
         self.session = None
         self.audio_in_queue = None
         self.out_queue = None
         self.audio_stream = None
         self.is_connected_to_gemini = False
+        self.tasks = {}  # Track running tasks
 
     async def connect(self):
         # Check authentication
@@ -70,18 +71,22 @@ class LiveAudioConsumer(AsyncWebsocketConsumer):
             await self.close()
             return
 
-        self.modes = self.scope['url_route']['kwargs']['modes'].split(',')
         await self.accept()
 
     async def receive(self, text_data):
         import json
         data = json.loads(text_data)
-        
+
         # Handle initial configuration and connection
         if data.get('type') == 'setup' and not self.is_connected_to_gemini:
             config_data = data.get('config', {})
             await self.connect_to_gemini(config_data)
-        
+
+        # Handle mode changes
+        elif data.get('type') == 'change_modes':
+            new_modes = set(data.get('modes', ['audio']))
+            await self.change_modes(new_modes)
+
         # Handle text input if already connected
         elif self.is_connected_to_gemini and self.session:
             text = data.get('text', '')
@@ -100,7 +105,10 @@ class LiveAudioConsumer(AsyncWebsocketConsumer):
         # Extract configuration values
         voice_name = custom_config.get('voice', 'Aoede')
         system_instructions = custom_config.get('system_instructions', '')
-        
+
+        # Session handle from frontend (for resumption)
+        session_handle = custom_config.get('session_handle')
+
         # Model parameters
         temperature = float(custom_config.get('temperature', 1.0))
         top_p = float(custom_config.get('top_p', 0.95))
@@ -216,7 +224,7 @@ class LiveAudioConsumer(AsyncWebsocketConsumer):
         dynamic_config = types.LiveConnectConfig(**config_kwargs)
         
         try:
-            self.gemini_task = asyncio.create_task(self.run_gemini_session(dynamic_config))
+            self.gemini_task = asyncio.create_task(self.run_gemini_session(dynamic_config, session_handle))
             self.is_connected_to_gemini = True
             await self.send(text_data=json.dumps({
                 "type": "status",
@@ -231,17 +239,59 @@ class LiveAudioConsumer(AsyncWebsocketConsumer):
         except Exception as e:
             await self.send(text_data=json.dumps({"type": "error", "message": str(e)}))
 
-    async def run_gemini_session(self, config):
+    async def change_modes(self, new_modes):
+        """Dynamically change active modes without restarting the session"""
+        print(f"[{self.scope['user'].username}] Changing modes from {self.modes} to {new_modes}")
+
+        # Calculate mode changes
+        modes_to_add = new_modes - self.modes
+        modes_to_remove = self.modes - new_modes
+
+        # Stop tasks for removed modes
+        for mode in modes_to_remove:
+            if mode in self.tasks:
+                print(f"[{self.scope['user'].username}] Stopping {mode} task")
+                self.tasks[mode].cancel()
+                try:
+                    await self.tasks[mode]
+                except asyncio.CancelledError:
+                    pass
+                del self.tasks[mode]
+
+        # Start tasks for added modes
+        for mode in modes_to_add:
+            if mode == "audio" and "audio" not in self.tasks:
+                print(f"[{self.scope['user'].username}] Starting audio task")
+                self.tasks["audio"] = asyncio.create_task(self.listen_audio())
+            elif mode == "camera" and "camera" not in self.tasks:
+                print(f"[{self.scope['user'].username}] Starting camera task")
+                self.tasks["camera"] = asyncio.create_task(self.get_frames())
+            elif mode == "screen" and "screen" not in self.tasks:
+                print(f"[{self.scope['user'].username}] Starting screen task")
+                self.tasks["screen"] = asyncio.create_task(self.get_screen())
+
+        self.modes = new_modes
+        await self.send(text_data=json.dumps({
+            "type": "modes_changed",
+            "modes": list(self.modes)
+        }))
+
+    async def run_gemini_session(self, config, frontend_session_handle=None):
         try:
-            # Get previous session handle from Django cache
+            # Get previous session handle from Django cache or frontend
             from django.core.cache import cache
-            session_handle = cache.get(f"session_handle_{self.scope['user'].id}")
-            
+            session_handle = frontend_session_handle or cache.get(f"session_handle_{self.scope['user'].id}")
+
+            print(f"[{self.scope['user'].username}] Starting session with modes: {self.modes}")
+
             # Add session resumption config if handle exists
             if session_handle:
+                print(f"[{self.scope['user'].username}] Resuming session with handle: {session_handle}")
                 config.session_resumption = types.SessionResumptionConfig(
                     handle=session_handle
                 )
+            else:
+                print(f"[{self.scope['user'].username}] Starting new session (no previous handle found)")
 
             async with (
                 self.client.aio.live.connect(model=MODEL, config=config) as session,
@@ -251,16 +301,18 @@ class LiveAudioConsumer(AsyncWebsocketConsumer):
                 self.audio_in_queue = asyncio.Queue()
                 self.out_queue = asyncio.Queue(maxsize=10)
 
+                # Start core tasks
                 tg.create_task(self.send_realtime())
                 tg.create_task(self.receive_audio())
                 tg.create_task(self.play_audio())
 
+                # Start mode-specific tasks
                 if "audio" in self.modes:
-                    tg.create_task(self.listen_audio())
+                    self.tasks["audio"] = tg.create_task(self.listen_audio())
                 if "camera" in self.modes:
-                    tg.create_task(self.get_frames())
+                    self.tasks["camera"] = tg.create_task(self.get_frames())
                 if "screen" in self.modes:
-                    tg.create_task(self.get_screen())
+                    self.tasks["screen"] = tg.create_task(self.get_screen())
 
                 # Keep the session alive
                 while True:
@@ -273,6 +325,13 @@ class LiveAudioConsumer(AsyncWebsocketConsumer):
 
     async def disconnect(self, close_code):
         self.is_connected_to_gemini = False
+
+        # Cancel all running tasks
+        for task_name, task in self.tasks.items():
+            if not task.done():
+                print(f"[{self.scope['user'].username}] Cancelling {task_name} task")
+                task.cancel()
+        self.tasks.clear()
 
         # Cancel the Gemini task first
         if hasattr(self, 'gemini_task'):
@@ -403,9 +462,10 @@ class LiveAudioConsumer(AsyncWebsocketConsumer):
                     if response.session_resumption_update:
                         update = response.session_resumption_update
                         if update.resumable and update.new_handle:
+                            print(f"[{self.scope['user'].username}] Received new session handle: {update.new_handle}")
                             # Store new handle in cache for 2 hours
                             cache.set(
-                                f"session_handle_{self.scope['user'].id}", 
+                                f"session_handle_{self.scope['user'].id}",
                                 update.new_handle,
                                 7200
                             )
