@@ -10,11 +10,8 @@ def home_view(request):
 
 
 @login_required
-def live_audio_view(request, mode='audio'):
+def live_audio_view(request):
     """
     View for the live audio interface.
     """
-    context = {
-        'mode': mode,
-    }
-    return render(request, 'liveAudio/live_audio.html', context)
+    return render(request, 'liveAudio/live_audio.html')
