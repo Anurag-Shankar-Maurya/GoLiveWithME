@@ -1,167 +1,167 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>GoLiveWithMe - Live Audio</title>
-    <style>
-        body {
-            font-family: Arial, sans-serif;
-            max-width: 800px;
-            margin: 0 auto;
-            padding: 20px;
-        }
-        .container {
-            background-color: #f5f5f5;
-            border-radius: 10px;
-            padding: 20px;
-            margin: 20px 0;
-        }
-        .status {
-            padding: 10px;
-            margin: 10px 0;
-            border-radius: 5px;
-        }
-        .status.connected {
-            background-color: #d4edda;
-            color: #155724;
-        }
-        .status.disconnected {
-            background-color: #f8d7da;
-            color: #721c24;
-        }
-        .message-input {
-            width: 100%;
-            padding: 10px;
-            margin: 10px 0;
-            border: 1px solid #ccc;
-            border-radius: 5px;
-        }
-        button {
-            background-color: #007bff;
-            color: white;
-            padding: 10px 20px;
-            border: none;
-            border-radius: 5px;
-            cursor: pointer;
-            margin: 5px;
-        }
-        button:hover {
-            background-color: #0056b3;
-        }
-        button:disabled {
-            background-color: #ccc;
-            cursor: not-allowed;
-        }
-        .messages {
-            height: 300px;
-            overflow-y: auto;
-            border: 1px solid #ccc;
-            padding: 10px;
-            margin: 10px 0;
-            background-color: white;
-        }
-    </style>
-</head>
-<body>
-    <h1>GoLiveWithMe - Live Audio Chat</h1>
-    <p>Mode: {{ mode }}</p>
+{% extends 'base.html' %}
 
-    <div class="container">
+{% block title %}GoLiveWithMe - Live Audio{% endblock %}
+
+{% block extra_head %}
+<style>
+    .live-container {
+        background-color: white;
+        border-radius: 10px;
+        padding: 20px;
+        margin: 20px 0;
+        box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+    }
+    .status {
+        padding: 10px;
+        margin: 10px 0;
+        border-radius: 5px;
+        text-align: center;
+        font-weight: bold;
+    }
+    .status.connected {
+        background-color: #d4edda;
+        color: #155724;
+    }
+    .status.disconnected {
+        background-color: #f8d7da;
+        color: #721c24;
+    }
+    .message-input-group {
+        display: flex;
+        gap: 10px;
+        margin-top: 10px;
+    }
+    .message-input {
+        flex-grow: 1;
+        padding: 10px;
+        border: 1px solid #ccc;
+        border-radius: 5px;
+    }
+    .messages-box {
+        height: 400px;
+        overflow-y: auto;
+        border: 1px solid #eee;
+        padding: 15px;
+        margin: 10px 0;
+        background-color: #fafafa;
+        border-radius: 5px;
+    }
+    .message-item {
+        margin-bottom: 8px;
+        padding: 5px 10px;
+        border-radius: 4px;
+        background: #fff;
+        border-left: 3px solid var(--primary-color);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="card">
+    <h1>Live Audio Chat</h1>
+    <p>Current Mode: <strong>{{ mode }}</strong></p>
+
+    <div class="live-container">
         <div id="status" class="status disconnected">
             Disconnected
         </div>
 
-        <div class="messages" id="messages"></div>
+        <div class="messages-box" id="messages"></div>
 
-        <input type="text" id="messageInput" class="message-input" placeholder="Type your message...">
-        <button id="sendButton">Send</button>
-        <button id="quitButton">Quit</button>
+        <div class="message-input-group">
+            <input type="text" id="messageInput" class="message-input" placeholder="Type your message...">
+            <button id="sendButton" class="btn btn-primary">Send</button>
+            <button id="quitButton" class="btn btn-danger">Quit</button>
+        </div>
     </div>
+</div>
+{% endblock %}
 
-    <script>
-        const websocketUrl = '{{ websocket_url }}';
-        let websocket = null;
-        const messagesDiv = document.getElementById('messages');
-        const messageInput = document.getElementById('messageInput');
-        const sendButton = document.getElementById('sendButton');
-        const quitButton = document.getElementById('quitButton');
-        const statusDiv = document.getElementById('status');
+{% block extra_js %}
+<script>
+    const websocketUrl = '{{ websocket_url }}';
+    let websocket = null;
+    const messagesDiv = document.getElementById('messages');
+    const messageInput = document.getElementById('messageInput');
+    const sendButton = document.getElementById('sendButton');
+    const quitButton = document.getElementById('quitButton');
+    const statusDiv = document.getElementById('status');
 
-        function connect() {
-            websocket = new WebSocket(websocketUrl);
+    function connect() {
+        websocket = new WebSocket(websocketUrl);
 
-            websocket.onopen = function(event) {
-                statusDiv.textContent = 'Connected';
-                statusDiv.className = 'status connected';
-                addMessage('Connected to live audio session');
-            };
+        websocket.onopen = function(event) {
+            statusDiv.textContent = 'Connected';
+            statusDiv.className = 'status connected';
+            addMessage('System', 'Connected to live audio session');
+        };
 
-            websocket.onmessage = function(event) {
-                addMessage('Gemini: ' + event.data);
-            };
+        websocket.onmessage = function(event) {
+            addMessage('Gemini', event.data);
+        };
 
-            websocket.onclose = function(event) {
-                statusDiv.textContent = 'Disconnected';
-                statusDiv.className = 'status disconnected';
-                addMessage('Disconnected from live audio session');
-            };
+        websocket.onclose = function(event) {
+            statusDiv.textContent = 'Disconnected';
+            statusDiv.className = 'status disconnected';
+            addMessage('System', 'Disconnected from live audio session');
+        };
 
-            websocket.onerror = function(error) {
-                addMessage('Error: ' + error);
-            };
+        websocket.onerror = function(error) {
+            addMessage('Error', 'WebSocket error occurred');
+        };
+    }
+
+    function disconnect() {
+        if (websocket) {
+            websocket.close();
+            websocket = null;
         }
+    }
 
-        function disconnect() {
-            if (websocket) {
-                websocket.close();
-                websocket = null;
-            }
+    function sendMessage(message) {
+        if (websocket && websocket.readyState === WebSocket.OPEN) {
+            websocket.send(message);
+            addMessage('You', message);
+            messageInput.value = '';
         }
+    }
 
-        function sendMessage(message) {
-            if (websocket && websocket.readyState === WebSocket.OPEN) {
-                websocket.send(message);
-                addMessage('You: ' + message);
-                messageInput.value = '';
-            }
+    function addMessage(sender, text) {
+        const messageElement = document.createElement('div');
+        messageElement.className = 'message-item';
+        messageElement.innerHTML = `<strong>${sender}:</strong> ${text}`;
+        messagesDiv.appendChild(messageElement);
+        messagesDiv.scrollTop = messagesDiv.scrollHeight;
+    }
+
+    sendButton.addEventListener('click', function() {
+        const message = messageInput.value.trim();
+        if (message) {
+            sendMessage(message);
         }
+    });
 
-        function addMessage(message) {
-            const messageElement = document.createElement('div');
-            messageElement.textContent = message;
-            messagesDiv.appendChild(messageElement);
-            messagesDiv.scrollTop = messagesDiv.scrollHeight;
-        }
-
-        sendButton.addEventListener('click', function() {
+    messageInput.addEventListener('keypress', function(event) {
+        if (event.key === 'Enter') {
             const message = messageInput.value.trim();
             if (message) {
                 sendMessage(message);
             }
-        });
+        }
+    });
 
-        messageInput.addEventListener('keypress', function(event) {
-            if (event.key === 'Enter') {
-                const message = messageInput.value.trim();
-                if (message) {
-                    sendMessage(message);
-                }
-            }
-        });
+    quitButton.addEventListener('click', function() {
+        sendMessage('q');
+        disconnect();
+    });
 
-        quitButton.addEventListener('click', function() {
-            sendMessage('q');
-            disconnect();
-        });
+    // Connect when page loads
+    connect();
 
-        // Connect when page loads
-        connect();
+    // Handle page unload
+    window.addEventListener('beforeunload', function() {
+        disconnect();
+    });
+</script>
+{% endblock %}
 
-        // Handle page unload
-        window.addEventListener('beforeunload', function() {
-            disconnect();
-        });
-    </script>
-</body>
-</html>

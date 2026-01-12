@@ -1,0 +1,21 @@
+{% extends 'base.html' %}
+
+{% block title %}Home - GoLiveWithMe{% endblock %}
+
+{% block content %}
+<div class="card" style="text-align: center;">
+    <h1>Welcome to GoLiveWithMe</h1>
+    <p>Experience real-time live audio and video streaming with your friends.</p>
+    
+    {% if not user.is_authenticated %}
+        <div style="margin-top: 2rem;">
+            <a href="{% url 'users:register' %}" class="btn btn-success" style="margin-right: 1rem;">Join Now</a>
+            <a href="{% url 'login' %}" class="btn btn-primary">Login</a>
+        </div>
+    {% else %}
+        <div style="margin-top: 2rem;">
+            <a href="{% url 'liveAudio:live_audio' mode='camera' %}" class="btn btn-primary">Start a Live Session</a>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}
