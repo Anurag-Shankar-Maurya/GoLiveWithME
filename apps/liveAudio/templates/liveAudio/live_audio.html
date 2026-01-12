@@ -1,778 +1,785 @@
-{% extends 'base.html' %}
-
-{% block title %}GoLiveWithMe - Live Audio{% endblock %}
-
-{% block extra_head %}
-<style>
-    .live-content {
-        flex: 1;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        position: relative;
-    }
-    .title-area {
-        text-align: center;
-        margin-bottom: 2rem;
-    }
-    .title-area h1 {
-        font-size: 2.5rem;
-        font-weight: 400;
-        margin-bottom: 1.5rem;
-    }
-    .button-group {
-        display: flex;
-        gap: 10px;
-        justify-content: center;
-    }
-    .sidebar {
-        width: 300px;
-        background: #000;
-        border-left: 1px solid #333;
-        padding: 1rem;
-        font-size: 0.85rem;
-        overflow-y: auto;
-    }
-    .sidebar-section {
-        margin-bottom: 1.5rem;
-        padding-bottom: 1rem;
-        border-bottom: 1px solid #222;
-    }
-    .sidebar-section h3 {
-        color: #888;
-        font-size: 0.8rem;
-        text-transform: uppercase;
-        margin-bottom: 0.5rem;
-    }
-    .sidebar-item {
-        margin-bottom: 1rem;
-    }
-    .sidebar-item label {
-        display: block;
-        margin-bottom: 0.3rem;
-    }
-    .sidebar-control {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        margin-bottom: 1rem;
-    }
-    .toggle-switch {
-        position: relative;
-        display: inline-block;
-        width: 40px;
-        height: 20px;
-    }
-    .toggle-switch input { opacity: 0; width: 0; height: 0; }
-    .slider {
-        position: absolute;
-        cursor: pointer;
-        top: 0; left: 0; right: 0; bottom: 0;
-        background-color: #333;
-        transition: .4s;
-        border-radius: 20px;
-    }
-    .slider:before {
-        position: absolute;
-        content: "";
-        height: 16px; width: 16px;
-        left: 2px; bottom: 2px;
-        background-color: white;
-        transition: .4s;
-        border-radius: 50%;
-    }
-    input:checked + .slider { background-color: var(--primary-color); }
-    input:checked + .slider:before { transform: translateX(20px); }
-
-    .bottom-bar {
-        position: absolute;
-        bottom: 2rem;
-        width: 90%;
-        max-width: 800px;
-        background: #111;
-        padding: 0.8rem 1.2rem;
-        border-radius: 12px;
-        border: 1px solid #333;
-        display: flex;
-        flex-direction: column;
-        gap: 0.5rem;
-    }
-    .input-row {
-        display: flex;
-        align-items: center;
-        gap: 1rem;
-    }
-    .input-row input {
-        background: transparent;
-        border: none;
-        color: white;
-        flex: 1;
-        padding: 0.5rem;
-        outline: none;
-    }
-    .tool-bar {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-    }
-    .tool-group {
-        display: flex;
-        gap: 1rem;
-        color: #888;
-        font-size: 1.1rem;
-    }
-    .tool-group i {
-        cursor: pointer;
-    }
-    .tool-group i:hover {
-        color: white;
-    }
-    select {
-        background: #111;
-        color: white;
-        border: 1px solid #333;
-        padding: 0.3rem;
-        font-size: 0.85rem;
-        width: 100%;
-        border-radius: 4px;
-    }
-    input[type="range"] {
-        width: 100%;
-        accent-color: var(--primary-color);
-    }
-</style>
-{% endblock %}
-
-{% block content %}
-<div class="live-content">
-    <div class="title-area">
-        <h1>Talk to Gemini live</h1>
-        <div class="button-group" style="margin-bottom: 1.5rem;">
-            <button class="btn mode-toggle" data-mode="audio" title="Force Audio"><i class="fas fa-microphone"></i> Talk</button>
-            <button class="btn mode-toggle" data-mode="camera" title="Toggle Camera"><i class="fas fa-video"></i> Webcam</button>
-            <button class="btn mode-toggle" data-mode="screen" title="Toggle Screen Share"><i class="fas fa-desktop"></i> Share Screen</button>
-        </div>
-        <div class="button-group">
-            <button id="startBtn" class="btn" style="background: var(--primary-color); border: none; padding: 0.6rem 2rem; font-weight: bold;">START SESSION</button>
-            <button id="stopBtn" class="btn" style="background: var(--danger-color); border: none; padding: 0.6rem 2rem; font-weight: bold; display: none;">STOP SESSION</button>
-        </div>
-    </div>
-
-    <div class="messages" id="messages" style="display: none;"></div>
-
-    <div class="bottom-bar">
-        <div class="input-row">
-            <input type="text" id="messageInput" placeholder="Start typing a prompt">
-            <button id="sendButton" class="btn" style="background: transparent; border: none; padding: 0;">
-                <span style="color: #666;">Run Ctrl ↵</span>
-                <i class="fas fa-arrow-up-right-from-square" style="color: #888; margin-left: 10px;"></i>
-            </button>
-        </div>
-        <div class="tool-bar">
-            <div class="tool-group">
-                <div class="btn" style="border-radius: 8px; font-size: 0.75rem; padding: 0.2rem 0.6rem;">
-                    <i class="fas fa-th-large"></i> Tools
-                </div>
-                <div class="btn" style="border-radius: 8px; font-size: 0.75rem; padding: 0.2rem 0.6rem;">
-                    <i class="fab fa-google"></i> Grounding with Google Search
-                </div>
-            </div>
-            <div class="tool-group">
-                <i class="fas fa-microphone"></i>
-                <i class="fas fa-video"></i>
-                <i class="fas fa-desktop"></i>
-                <i class="fas fa-plus"></i>
-            </div>
-        </div>
-    </div>
-</div>
-{% endblock %}
-
-{% block sidebar %}
-<div class="sidebar">
-    <div class="sidebar-section">
-        <label style="display: flex; justify-content: space-between; align-items: center; cursor: pointer;" onclick="toggleSection('system-prompt')">
-            <h3>System instructions</h3>
-            <i class="fas fa-chevron-down" id="system-prompt-icon"></i>
-        </label>
-        <div id="system-prompt-content" style="margin-top: 1rem;">
-            <textarea id="systemInstructions" placeholder="Enter custom instructions for Gemini..." style="width: 100%; background: #222; border: 1px solid #444; color: white; border-radius: 4px; padding: 10px; height: 100px; font-size: 0.8rem; resize: none;"></textarea>
-        </div>
-    </div>
-
-    <div class="sidebar-section">
-        <h3>Model Parameters</h3>
-        <div class="sidebar-item">
-            <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem;">
-                <span>Temperature</span>
-                <span id="tempValue">1.0</span>
-            </div>
-            <input type="range" id="param-temp" min="0" max="2" value="1.0" step="0.1" oninput="document.getElementById('tempValue').innerText = this.value">
-        </div>
-        <div class="sidebar-item">
-            <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem;">
-                <span>Top P</span>
-                <span id="topPValue">0.95</span>
-            </div>
-            <input type="range" id="param-top-p" min="0" max="1" value="0.95" step="0.05" oninput="document.getElementById('topPValue').innerText = this.value">
-        </div>
-    </div>
-
-    <div class="sidebar-section">
-        <h3>Response Mode</h3>
-        <div class="sidebar-item">
-            <label>Output Modality</label>
-            <select id="config-response-modality">
-                <option value="AUDIO">Audio (Speech)</option>
-                <option value="TEXT">Text Only</option>
-            </select>
-            <small style="color: #666; display: block; margin-top: 4px;">Note: Only one modality per session</small>
-        </div>
-    </div>
-
-    <div class="sidebar-section">
-        <h3>Voice & Audio</h3>
-        <div class="sidebar-item">
-            <label>Voice Model</label>
-            <select id="config-voice">
-                <option value="Aoede">Aoede (Default)</option>
-                <option value="Charon">Charon</option>
-                <option value="Fenrir">Fenrir</option>
-                <option value="Kore">Kore</option>
-                <option value="Puck">Puck</option>
-            </select>
-        </div>
-        <div class="sidebar-item">
-            <label>Media Resolution</label>
-            <select id="config-media-resolution">
-                <option value="low">Low (66 tokens/image)</option>
-                <option value="medium">Medium</option>
-                <option value="high">High</option>
-            </select>
-        </div>
-    </div>
-
-    <div class="sidebar-section">
-        <h3>Native Audio Features</h3>
-                <div class="sidebar-control">
-                    <span>Affective Dialog <i class="fas fa-info-circle" title="Requires AUDIO response mode"></i></span>
-                    <label class="toggle-switch">
-                        <input type="checkbox" id="config-affective" class="native-feature-toggle" onchange="handleFeatureCompatibility()">
-                        <span class="slider"></span>
-                    </label>
-                </div>
-                <small id="affective-warning" style="color: #ff9800; display: none; margin-bottom: 1rem;">Switch to AUDIO mode to enable</small>
-                                
-                <div class="sidebar-control">
-                    <span>Proactive Audio <i class="fas fa-info-circle" title="Automatically manages responses"></i></span>
-                    <label class="toggle-switch">
-                        <input type="checkbox" id="config-proactive" class="native-feature-toggle" onchange="handleFeatureCompatibility()">
-                        <span class="slider"></span>
-                    </label>
-                </div>
-        <small style="color: #555; display: block; margin-bottom: 1rem;">Model decides when to respond</small>
-        
-        <div class="api-version-notice" id="api-version-notice" style="background: #332200; padding: 8px; border-radius: 4px; margin-top: 0.5rem; display: none;">
-            <i class="fas fa-info-circle" style="color: #ffc107;"></i>
-            <small style="color: #ffc107;"> Using v1alpha API for native features</small>
-        </div>
-    </div>
-
-    <div class="sidebar-section">
-        <h3>Transcription</h3>
-        <div class="sidebar-control">
-            <span>Input Transcription</span>
-            <label class="toggle-switch">
-                <input type="checkbox" id="config-input-transcription">
-                <span class="slider"></span>
-            </label>
-        </div>
-        <div class="sidebar-control">
-            <span>Output Transcription</span>
-            <label class="toggle-switch">
-                <input type="checkbox" id="config-output-transcription">
-                <span class="slider"></span>
-            </label>
-        </div>
-    </div>
-
-    <div class="sidebar-section">
-        <h3>Thinking Mode</h3>
-        <div class="sidebar-control">
-            <span>Enable Thinking</span>
-            <label class="toggle-switch">
-                <input type="checkbox" checked id="config-thinking" onchange="handleThinkingToggle()">
-                <span class="slider"></span>
-            </label>
-        </div>
-        <div id="thinking-options">
-            <div class="sidebar-item">
-                <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem;">
-                    <span>Thinking Budget</span>
-                    <span id="budgetValue">8000</span>
-                </div>
-                <input type="range" id="config-budget" min="0" max="16000" value="8000" step="1000" oninput="document.getElementById('budgetValue').innerText = this.value">
-            </div>
-            <div class="sidebar-control">
-                <span>Include Thoughts</span>
-                <label class="toggle-switch">
-                    <input type="checkbox" id="config-include-thoughts">
-                    <span class="slider"></span>
-                </label>
-            </div>
-        </div>
-    </div>
-
-    <div class="sidebar-section">
-        <h3>Voice Activity Detection</h3>
-        <div class="sidebar-control">
-            <span>Automatic VAD</span>
-            <label class="toggle-switch">
-                <input type="checkbox" checked id="config-vad" onchange="handleVadToggle()">
-                <span class="slider"></span>
-            </label>
-        </div>
-        <div id="vad-options">
-            <div class="sidebar-item">
-                <label>Start Sensitivity</label>
-                <select id="config-start-sensitivity">
-                    <option value="low">Low</option>
-                    <option value="medium" selected>Medium</option>
-                    <option value="high">High</option>
-                </select>
-            </div>
-            <div class="sidebar-item">
-                <label>End Sensitivity</label>
-                <select id="config-end-sensitivity">
-                    <option value="low">Low</option>
-                    <option value="medium" selected>Medium</option>
-                    <option value="high">High</option>
-                </select>
-            </div>
-            <div class="sidebar-item">
-                <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem;">
-                    <span>Silence Duration (ms)</span>
-                    <span id="silenceValue">500</span>
-                </div>
-                <input type="range" id="config-silence-duration" min="100" max="2000" value="500" step="100" oninput="document.getElementById('silenceValue').innerText = this.value">
-            </div>
-        </div>
-        <small style="color: #555; display: block;">Manual VAD requires sending activity signals</small>
-    </div>
-
-    <div class="sidebar-section">
-        <h3>Turn Coverage</h3>
-        <select id="config-turn-coverage">
-            <option value="all">Include All Input</option>
-            <option value="none">Include No Input</option>
-        </select>
-    </div>
-
-    <div class="sidebar-section">
-        <h3>Theme Customization</h3>
-        <div class="sidebar-item">
-            <label>Accent Color</label>
-            <div style="display: flex; gap: 8px; margin-top: 5px;">
-                <div class="color-swatch" style="background: #007bff;" onclick="setAccent('#007bff')"></div>
-                <div class="color-swatch" style="background: #8e44ad;" onclick="setAccent('#8e44ad')"></div>
-                <div class="color-swatch" style="background: #27ae60;" onclick="setAccent('#27ae60')"></div>
-                <div class="color-swatch" style="background: #e67e22;" onclick="setAccent('#e67e22')"></div>
-                <div class="color-swatch" style="background: #e74c3c;" onclick="setAccent('#e74c3c')"></div>
-                <input type="color" id="customColor" style="padding: 0; border: none; width: 20px; height: 20px; background: none; cursor: pointer;" onchange="setAccent(this.value)">
-            </div>
-        </div>
-        <div class="sidebar-control">
-            <span>Glassmorphism UI</span>
-            <label class="toggle-switch">
-                <input type="checkbox" id="config-glass" onchange="toggleGlass(this.checked)">
-                <span class="slider"></span>
-            </label>
-        </div>
-        <div class="sidebar-control">
-            <span>Show Transcript</span>
-            <label class="toggle-switch">
-                <input type="checkbox" onchange="document.getElementById('messages').style.display = this.checked ? 'block' : 'none'">
-                <span class="slider"></span>
-            </label>
-        </div>
-    </div>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GoLiveWithMe - Gemini Live Interface</title>
     
-    <div class="sidebar-section" style="border-bottom: none;">
-        <h3>API Status</h3>
-        <div id="status" class="status disconnected">Disconnected</div>
-        <div id="active-features" style="margin-top: 0.5rem; font-size: 0.75rem; color: #666;"></div>
-    </div>
-</div>
-
-<style>
-    .color-swatch {
-        width: 20px;
-        height: 20px;
-        border-radius: 50%;
-        cursor: pointer;
-        border: 2px solid transparent;
-    }
-    .color-swatch:hover { border-color: white; }
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
     
-    .glass-ui .bottom-bar, .glass-ui .sidebar, .glass-ui .card {
-        background: rgba(20, 20, 20, 0.7) !important;
-        backdrop-filter: blur(10px);
-        -webkit-backdrop-filter: blur(10px);
-    }
+    <!-- FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     
-    .disabled-option {
-        opacity: 0.5;
-        pointer-events: none;
-    }
-    .feature-warning {
-        background: #332200;
-        padding: 4px 8px;
-        border-radius: 4px;
-        margin-top: 4px;
-    }
-    </style>
-{% endblock %}
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
 
-{% block extra_js %}
-<script>
-    let websocket = null;
-    let activeModes = new Set(['audio']); // Default to audio
-    
-    const messagesDiv = document.getElementById('messages');
-    const messageInput = document.getElementById('messageInput');
-    const sendButton = document.getElementById('sendButton');
-    const statusDiv = document.getElementById('status');
-    const modeToggles = document.querySelectorAll('.mode-toggle');
-    const startBtn = document.getElementById('startBtn');
-    const stopBtn = document.getElementById('stopBtn');
-    const activeFeaturesDiv = document.getElementById('active-features');
-
-    // Feature compatibility handlers
-    function handleFeatureCompatibility() {
-        const affective = document.getElementById('config-affective').checked;
-        const proactive = document.getElementById('config-proactive').checked;
-        const notice = document.getElementById('api-version-notice');
-        
-        if (affective || proactive) {
-            notice.style.display = 'block';
-        } else {
-            notice.style.display = 'none';
-        }
-        updateActiveFeatures();
-    }
-
-    function handleThinkingToggle() {
-        const thinking = document.getElementById('config-thinking').checked;
-        const thinkingOptions = document.getElementById('thinking-options');
-        thinkingOptions.style.display = thinking ? 'block' : 'none';
-        updateActiveFeatures();
-    }
-
-    function handleVadToggle() {
-        const vadEnabled = document.getElementById('config-vad').checked;
-        const vadOptions = document.getElementById('vad-options');
-        vadOptions.style.display = vadEnabled ? 'block' : 'none';
-        updateActiveFeatures();
-    }
-
-    function updateActiveFeatures() {
-        const features = [];
-        
-        // Response modality
-        const modality = document.getElementById('config-response-modality').value;
-        features.push(`Response: ${modality}`);
-        
-        // Voice
-        const voice = document.getElementById('config-voice').value;
-        if (voice !== 'Aoede') features.push(`Voice: ${voice}`);
-        
-        // Native audio features
-        if (document.getElementById('config-affective').checked) features.push('Affective');
-        if (document.getElementById('config-proactive').checked) features.push('Proactive');
-        
-        // Transcription
-        if (document.getElementById('config-input-transcription').checked) features.push('InTranscript');
-        if (document.getElementById('config-output-transcription').checked) features.push('OutTranscript');
-        
-        // Thinking
-        if (document.getElementById('config-thinking').checked) {
-            const budget = document.getElementById('config-budget').value;
-            features.push(`Thinking(${budget})`);
-        }
-        
-        // VAD
-        if (document.getElementById('config-vad').checked) features.push('AutoVAD');
-        
-        activeFeaturesDiv.innerHTML = features.length > 0 
-            ? `<strong>Active:</strong> ${features.join(', ')}`
-            : '';
-    }
-
-    function toggleSection(id) {
-        const content = document.getElementById(id + '-content');
-        const icon = document.getElementById(id + '-icon');
-        if (content.style.display === 'none') {
-            content.style.display = 'block';
-            icon.classList.replace('fa-chevron-right', 'fa-chevron-down');
-        } else {
-            content.style.display = 'none';
-            icon.classList.replace('fa-chevron-down', 'fa-chevron-right');
-        }
-    }
-
-    function setAccent(color) {
-        document.documentElement.style.setProperty('--primary-color', color);
-        document.documentElement.style.setProperty('--accent-glow', color + '33');
-    }
-
-    function toggleGlass(enabled) {
-        if (enabled) {
-            document.body.classList.add('glass-ui');
-        } else {
-            document.body.classList.remove('glass-ui');
-        }
-    }
-
-    function addMessage(sender, text) {
-        const msgEl = document.createElement('div');
-        msgEl.style.padding = '0.5rem';
-        msgEl.style.marginBottom = '0.5rem';
-        msgEl.style.borderRadius = '8px';
-        msgEl.style.background = sender === 'You' ? 'rgba(0,123,255,0.2)' : 'rgba(255,255,255,0.1)';
-        msgEl.innerHTML = `<strong>${sender}:</strong> ${text}`;
-        messagesDiv.appendChild(msgEl);
-        messagesDiv.scrollTop = messagesDiv.scrollHeight;
-        console.log(`${sender}: ${text}`);
-    }
-
-    // Initialize button states
-    modeToggles.forEach(btn => {
-        if (activeModes.has(btn.dataset.mode)) {
-            btn.classList.add('btn-active');
-        }
-        
-        btn.addEventListener('click', () => {
-            const mode = btn.dataset.mode;
-            
-            // Audio is mandatory
-            if (mode === 'audio') {
-                activeModes.add('audio');
-                btn.classList.add('btn-active');
-                return;
-            }
-
-            if (activeModes.has(mode)) {
-                activeModes.delete(mode);
-                btn.classList.remove('btn-active');
-            } else {
-                activeModes.add(mode);
-                btn.classList.add('btn-active');
-            }
-            
-            if (websocket) {
-                reconnect();
-            }
-        });
-    });
-
-    function getWebsocketUrl() {
-        const modesStr = Array.from(activeModes).join(',');
-        const protocol = window.location.protocol === 'https:' ? 'wss' : 'ws';
-        return `${protocol}://${window.location.host}/ws/live-audio/${modesStr}/`;
-    }
-
-    function connect() {
-        if (websocket) return;
-
-        const url = getWebsocketUrl();
-        websocket = new WebSocket(url);
-
-        websocket.onopen = function(event) {
-            statusDiv.textContent = 'Connected';
-            statusDiv.style.color = '#28a745';
-            startBtn.style.display = 'none';
-            stopBtn.style.display = 'block';
-            
-            // Build comprehensive configuration from all sidebar options
-            const config = {
-                // Basic settings
-                voice: document.getElementById('config-voice').value,
-                system_instructions: document.getElementById('systemInstructions').value,
-                temperature: parseFloat(document.getElementById('param-temp').value),
-                top_p: parseFloat(document.getElementById('param-top-p').value),
-                
-                // Response modality
-                response_modality: document.getElementById('config-response-modality').value,
-                media_resolution: document.getElementById('config-media-resolution').value,
-                
-                // Native Audio Features (v1alpha)
-                affective_dialog: document.getElementById('config-affective').checked,
-                proactive_audio: document.getElementById('config-proactive').checked,
-                
-                // Transcription
-                input_transcription: document.getElementById('config-input-transcription').checked,
-                output_transcription: document.getElementById('config-output-transcription').checked,
-                
-                // Thinking Mode
-                thinking_enabled: document.getElementById('config-thinking').checked,
-                thinking_budget: parseInt(document.getElementById('config-budget').value),
-                include_thoughts: document.getElementById('config-include-thoughts').checked,
-                
-                // VAD Configuration
-                vad_enabled: document.getElementById('config-vad').checked,
-                start_sensitivity: document.getElementById('config-start-sensitivity').value,
-                end_sensitivity: document.getElementById('config-end-sensitivity').value,
-                silence_duration: parseInt(document.getElementById('config-silence-duration').value),
-                
-                // Turn Coverage
-                turn_coverage: document.getElementById('config-turn-coverage').value
-            };
-            
-            websocket.send(JSON.stringify({
-                type: 'setup',
-                config: config
-            }));
-            
-            // Show active features
-            updateActiveFeatures();
-            addMessage('System', 'Live session started with your configuration');
-        };
-
-        websocket.onmessage = function(event) {
-            try {
-                const data = JSON.parse(event.data);
-                
-                // Handle different message types
-                switch(data.type) {
-                    case 'error':
-                        addMessage('Error', data.message);
-                        break;
-                        
-                    case 'session_update':
-                        // Store session handle for resumption
-                        localStorage.setItem('lastSessionHandle', data.handle);
-                        addMessage('System', 'Session updated - handle saved');
-                        break;
-                        
-                    case 'go_away':
-                        // Show connection warning
-                        const minsLeft = Math.ceil(data.time_left / 60);
-                        addMessage('Warning', `Connection will close in ${minsLeft} minutes`);
-                        break;
-                        
-                    case 'generation_complete':
-                        addMessage('System', 'Generation completed');
-                        break;
-                        
-                    default:
-                        addMessage('Gemini', event.data);
+    <!-- Tailwind Config for Custom Colors -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        gray: {
+                            850: '#1f2937',
+                            900: '#111827',
+                            950: '#0B0D12',
+                        },
+                        brand: {
+                            500: '#6366f1', // Indigo
+                            600: '#4f46e5',
+                            glow: 'rgba(99, 102, 241, 0.15)'
+                        }
+                    }
                 }
-            } catch (e) {
-                addMessage('Gemini', event.data);
             }
-        };
-
-        websocket.onclose = function(event) {
-            statusDiv.textContent = 'Disconnected';
-            statusDiv.style.color = '#dc3545';
-            startBtn.style.display = 'block';
-            stopBtn.style.display = 'none';
-        };
-
-        websocket.onerror = function(error) {
-            addMessage('Error', 'WebSocket connection error');
-        };
-    }
-
-    function disconnect() {
-        if (websocket) {
-            websocket.close();
-            websocket = null;
         }
-    }
+    </script>
 
-    function reconnect() {
-        disconnect();
-        statusDiv.textContent = 'Updating...';
-        statusDiv.style.color = '#ffc107';
-        setTimeout(connect, 500);
-    }
-
-    startBtn.addEventListener('click', () => {
-        // Enforce audio is on
-        activeModes.add('audio');
-        document.querySelector('.mode-toggle[data-mode="audio"]').classList.add('btn-active');
-        connect();
-    });
-
-    stopBtn.addEventListener('click', () => {
-        disconnect();
-    });
-
-    function sendMessage(message) {
-        if (websocket && websocket.readyState === WebSocket.OPEN) {
-            websocket.send(JSON.stringify({
-                type: 'text',
-                text: message
-            }));
-            messageInput.value = '';
+    <style>
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
         }
-    }
-
-    sendButton.addEventListener('click', function() {
-        const message = messageInput.value.trim();
-        if (message) {
-            sendMessage(message);
+        ::-webkit-scrollbar-track {
+            background: #111827;
         }
-    });
+        ::-webkit-scrollbar-thumb {
+            background: #374151;
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #4b5563;
+        }
 
-    messageInput.addEventListener('keypress', function(event) {
-        if (event.key === 'Enter') {
+        /* Range Slider Styling */
+        input[type=range] {
+            -webkit-appearance: none;
+            background: transparent;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 16px;
+            width: 16px;
+            border-radius: 50%;
+            background: #6366f1;
+            cursor: pointer;
+            margin-top: -6px;
+            box-shadow: 0 0 10px rgba(99, 102, 241, 0.5);
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 4px;
+            background: #374151;
+            border-radius: 2px;
+        }
+
+        /* Toggle Switch Animation */
+        .toggle-checkbox:checked {
+            right: 0;
+            border-color: #6366f1;
+        }
+        .toggle-checkbox:checked + .toggle-label {
+            background-color: #6366f1;
+        }
+        
+        /* Glass Effect Classes */
+        .glass-panel {
+            background: rgba(17, 24, 39, 0.7);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        /* Animation */
+        @keyframes pulse-ring {
+            0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(99, 102, 241, 0.7); }
+            70% { transform: scale(1); box-shadow: 0 0 0 10px rgba(99, 102, 241, 0); }
+            100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(99, 102, 241, 0); }
+        }
+        .recording-pulse {
+            animation: pulse-ring 2s infinite;
+        }
+        
+        details > summary {
+            list-style: none;
+        }
+        details > summary::-webkit-details-marker {
+            display: none;
+        }
+    </style>
+</head>
+<body class="bg-gray-950 text-gray-300 h-screen w-screen overflow-hidden flex font-sans selection:bg-brand-500 selection:text-white">
+
+    <!-- SIDEBAR -->
+    <aside class="w-80 h-full flex flex-col border-r border-gray-800 bg-gray-900/50 backdrop-blur-sm z-20">
+        <!-- Sidebar Header -->
+        <div class="p-5 border-b border-gray-800 flex items-center justify-between">
+            <h2 class="text-sm font-semibold tracking-wider text-gray-400 uppercase">Configuration</h2>
+            <div id="status" class="text-xs px-2 py-1 rounded bg-red-500/10 text-red-400 border border-red-500/20">Disconnected</div>
+        </div>
+
+        <!-- Sidebar Content -->
+        <div class="flex-1 overflow-y-auto p-4 space-y-4">
+            
+            <!-- System Prompt -->
+            <details class="group bg-gray-800/30 rounded-lg border border-gray-700/50 overflow-hidden" open>
+                <summary class="flex items-center justify-between p-3 cursor-pointer hover:bg-gray-800/50 transition-colors">
+                    <span class="text-sm font-medium text-white">System Instructions</span>
+                    <i class="fas fa-chevron-down text-xs text-gray-500 transition-transform group-open:rotate-180"></i>
+                </summary>
+                <div class="p-3 pt-0">
+                    <textarea id="systemInstructions" class="w-full bg-gray-900 border border-gray-700 rounded-md p-2 text-xs text-gray-300 focus:border-brand-500 focus:ring-1 focus:ring-brand-500 outline-none resize-none h-24 placeholder-gray-600" placeholder="You are a helpful AI assistant..."></textarea>
+                </div>
+            </details>
+
+            <!-- Model Parameters -->
+            <details class="group bg-gray-800/30 rounded-lg border border-gray-700/50 overflow-hidden">
+                <summary class="flex items-center justify-between p-3 cursor-pointer hover:bg-gray-800/50 transition-colors">
+                    <span class="text-sm font-medium text-white">Model Parameters</span>
+                    <i class="fas fa-chevron-down text-xs text-gray-500 transition-transform group-open:rotate-180"></i>
+                </summary>
+                <div class="p-3 pt-0 space-y-4">
+                    <!-- Temperature -->
+                    <div>
+                        <div class="flex justify-between text-xs mb-1">
+                            <span>Temperature</span>
+                            <span id="tempValue" class="text-brand-500 font-mono">1.0</span>
+                        </div>
+                        <input type="range" id="param-temp" min="0" max="2" value="1.0" step="0.1" class="w-full">
+                    </div>
+                    <!-- Top P -->
+                    <div>
+                        <div class="flex justify-between text-xs mb-1">
+                            <span>Top P</span>
+                            <span id="topPValue" class="text-brand-500 font-mono">0.95</span>
+                        </div>
+                        <input type="range" id="param-top-p" min="0" max="1" value="0.95" step="0.05" class="w-full">
+                    </div>
+                </div>
+            </details>
+
+            <!-- Voice & Audio -->
+            <details class="group bg-gray-800/30 rounded-lg border border-gray-700/50 overflow-hidden">
+                <summary class="flex items-center justify-between p-3 cursor-pointer hover:bg-gray-800/50 transition-colors">
+                    <span class="text-sm font-medium text-white">Voice & Audio</span>
+                    <i class="fas fa-chevron-down text-xs text-gray-500 transition-transform group-open:rotate-180"></i>
+                </summary>
+                <div class="p-3 pt-0 space-y-3">
+                    <div>
+                        <label class="block text-xs text-gray-400 mb-1">Voice Model</label>
+                        <select id="config-voice" class="w-full bg-gray-900 border border-gray-700 rounded px-2 py-1.5 text-xs text-white focus:border-brand-500 outline-none">
+                            <option value="Aoede">Aoede (Default)</option>
+                            <option value="Charon">Charon</option>
+                            <option value="Fenrir">Fenrir</option>
+                            <option value="Kore">Kore</option>
+                            <option value="Puck">Puck</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs text-gray-400 mb-1">Response Modality</label>
+                        <select id="config-response-modality" class="w-full bg-gray-900 border border-gray-700 rounded px-2 py-1.5 text-xs text-white focus:border-brand-500 outline-none">
+                            <option value="AUDIO">Audio (Speech)</option>
+                            <option value="TEXT">Text Only</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs text-gray-400 mb-1">Resolution</label>
+                        <select id="config-media-resolution" class="w-full bg-gray-900 border border-gray-700 rounded px-2 py-1.5 text-xs text-white focus:border-brand-500 outline-none">
+                            <option value="low">Low (Faster)</option>
+                            <option value="medium">Medium</option>
+                            <option value="high">High</option>
+                        </select>
+                    </div>
+                </div>
+            </details>
+
+            <!-- Native Features -->
+            <details class="group bg-gray-800/30 rounded-lg border border-gray-700/50 overflow-hidden">
+                <summary class="flex items-center justify-between p-3 cursor-pointer hover:bg-gray-800/50 transition-colors">
+                    <div class="flex items-center gap-2">
+                        <span class="text-sm font-medium text-white">Native Features</span>
+                        <span class="text-[10px] bg-yellow-900/40 text-yellow-400 px-1.5 py-0.5 rounded border border-yellow-700/50">v1alpha</span>
+                    </div>
+                    <i class="fas fa-chevron-down text-xs text-gray-500 transition-transform group-open:rotate-180"></i>
+                </summary>
+                <div class="p-3 pt-0 space-y-3">
+                    <div id="api-version-notice" class="hidden text-[10px] text-yellow-500 bg-yellow-900/20 p-2 rounded mb-2 border border-yellow-500/20">
+                        <i class="fas fa-exclamation-triangle mr-1"></i> Requires v1alpha API
+                    </div>
+                    
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs text-gray-400">Affective Dialog</span>
+                        <div class="relative inline-block w-10 mr-2 align-middle select-none transition duration-200 ease-in">
+                            <input type="checkbox" id="config-affective" class="toggle-checkbox absolute block w-5 h-5 rounded-full bg-white border-4 appearance-none cursor-pointer native-feature-toggle" onchange="handleFeatureCompatibility()"/>
+                            <label for="config-affective" class="toggle-label block overflow-hidden h-5 rounded-full bg-gray-700 cursor-pointer"></label>
+                        </div>
+                    </div>
+                    <p id="affective-warning" class="text-[10px] text-orange-400 hidden">Requires AUDIO mode</p>
+
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs text-gray-400">Proactive Audio</span>
+                        <div class="relative inline-block w-10 mr-2 align-middle select-none transition duration-200 ease-in">
+                            <input type="checkbox" id="config-proactive" class="toggle-checkbox absolute block w-5 h-5 rounded-full bg-white border-4 appearance-none cursor-pointer native-feature-toggle" onchange="handleFeatureCompatibility()"/>
+                            <label for="config-proactive" class="toggle-label block overflow-hidden h-5 rounded-full bg-gray-700 cursor-pointer"></label>
+                        </div>
+                    </div>
+                </div>
+            </details>
+
+            <!-- Thinking Mode -->
+            <details class="group bg-gray-800/30 rounded-lg border border-gray-700/50 overflow-hidden">
+                <summary class="flex items-center justify-between p-3 cursor-pointer hover:bg-gray-800/50 transition-colors">
+                    <span class="text-sm font-medium text-white">Thinking Mode</span>
+                    <i class="fas fa-chevron-down text-xs text-gray-500 transition-transform group-open:rotate-180"></i>
+                </summary>
+                <div class="p-3 pt-0 space-y-3">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-xs text-gray-400">Enable Thinking</span>
+                        <div class="relative inline-block w-10 mr-2 align-middle select-none">
+                            <input type="checkbox" checked id="config-thinking" onchange="handleThinkingToggle()" class="toggle-checkbox absolute block w-5 h-5 rounded-full bg-white border-4 appearance-none cursor-pointer"/>
+                            <label for="config-thinking" class="toggle-label block overflow-hidden h-5 rounded-full bg-gray-700 cursor-pointer"></label>
+                        </div>
+                    </div>
+
+                    <div id="thinking-options" class="space-y-3 pt-2 border-t border-gray-700/50">
+                        <div>
+                            <div class="flex justify-between text-xs mb-1">
+                                <span>Budget</span>
+                                <span id="budgetValue" class="text-brand-500 font-mono">8000</span>
+                            </div>
+                            <input type="range" id="config-budget" min="0" max="16000" value="8000" step="1000" class="w-full">
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs text-gray-400">Include Thoughts</span>
+                            <div class="relative inline-block w-10 mr-2 align-middle select-none">
+                                <input type="checkbox" id="config-include-thoughts" class="toggle-checkbox absolute block w-5 h-5 rounded-full bg-white border-4 appearance-none cursor-pointer"/>
+                                <label for="config-include-thoughts" class="toggle-label block overflow-hidden h-5 rounded-full bg-gray-700 cursor-pointer"></label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </details>
+
+            <!-- VAD (Voice Activity Detection) -->
+            <details class="group bg-gray-800/30 rounded-lg border border-gray-700/50 overflow-hidden">
+                <summary class="flex items-center justify-between p-3 cursor-pointer hover:bg-gray-800/50 transition-colors">
+                    <span class="text-sm font-medium text-white">Voice Detection (VAD)</span>
+                    <i class="fas fa-chevron-down text-xs text-gray-500 transition-transform group-open:rotate-180"></i>
+                </summary>
+                <div class="p-3 pt-0 space-y-3">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-xs text-gray-400">Automatic VAD</span>
+                        <div class="relative inline-block w-10 mr-2 align-middle select-none">
+                            <input type="checkbox" checked id="config-vad" onchange="handleVadToggle()" class="toggle-checkbox absolute block w-5 h-5 rounded-full bg-white border-4 appearance-none cursor-pointer"/>
+                            <label for="config-vad" class="toggle-label block overflow-hidden h-5 rounded-full bg-gray-700 cursor-pointer"></label>
+                        </div>
+                    </div>
+
+                    <div id="vad-options" class="space-y-3 pt-2 border-t border-gray-700/50">
+                        <div class="grid grid-cols-2 gap-2">
+                            <div>
+                                <label class="block text-[10px] text-gray-500 mb-1">Start Sensitivity</label>
+                                <select id="config-start-sensitivity" class="w-full bg-gray-900 border border-gray-700 rounded p-1 text-xs text-white">
+                                    <option value="low">Low</option>
+                                    <option value="medium" selected>Medium</option>
+                                    <option value="high">High</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-[10px] text-gray-500 mb-1">End Sensitivity</label>
+                                <select id="config-end-sensitivity" class="w-full bg-gray-900 border border-gray-700 rounded p-1 text-xs text-white">
+                                    <option value="low">Low</option>
+                                    <option value="medium" selected>Medium</option>
+                                    <option value="high">High</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div>
+                            <div class="flex justify-between text-xs mb-1">
+                                <span>Silence Duration (ms)</span>
+                                <span id="silenceValue" class="text-brand-500 font-mono">500</span>
+                            </div>
+                            <input type="range" id="config-silence-duration" min="100" max="2000" value="500" step="100" class="w-full">
+                        </div>
+                    </div>
+                </div>
+            </details>
+
+            <!-- Advanced / Misc -->
+            <details class="group bg-gray-800/30 rounded-lg border border-gray-700/50 overflow-hidden">
+                <summary class="flex items-center justify-between p-3 cursor-pointer hover:bg-gray-800/50 transition-colors">
+                    <span class="text-sm font-medium text-white">Advanced & Transcription</span>
+                    <i class="fas fa-chevron-down text-xs text-gray-500 transition-transform group-open:rotate-180"></i>
+                </summary>
+                <div class="p-3 pt-0 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs text-gray-400">Input Transcription</span>
+                        <div class="relative inline-block w-10 mr-2 align-middle select-none">
+                            <input type="checkbox" id="config-input-transcription" class="toggle-checkbox absolute block w-5 h-5 rounded-full bg-white border-4 appearance-none cursor-pointer"/>
+                            <label for="config-input-transcription" class="toggle-label block overflow-hidden h-5 rounded-full bg-gray-700 cursor-pointer"></label>
+                        </div>
+                    </div>
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs text-gray-400">Output Transcription</span>
+                        <div class="relative inline-block w-10 mr-2 align-middle select-none">
+                            <input type="checkbox" id="config-output-transcription" class="toggle-checkbox absolute block w-5 h-5 rounded-full bg-white border-4 appearance-none cursor-pointer"/>
+                            <label for="config-output-transcription" class="toggle-label block overflow-hidden h-5 rounded-full bg-gray-700 cursor-pointer"></label>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs text-gray-400 mb-1">Turn Coverage</label>
+                        <select id="config-turn-coverage" class="w-full bg-gray-900 border border-gray-700 rounded px-2 py-1.5 text-xs text-white">
+                            <option value="all">Include All Input</option>
+                            <option value="none">Include No Input</option>
+                        </select>
+                    </div>
+                </div>
+            </details>
+
+        </div>
+
+        <!-- Footer Info -->
+        <div class="p-4 border-t border-gray-800">
+            <div id="active-features" class="text-[10px] text-gray-500 font-mono break-words"></div>
+        </div>
+    </aside>
+
+    <!-- MAIN CONTENT -->
+    <main class="flex-1 flex flex-col relative bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-gray-900 via-gray-950 to-gray-950">
+        
+        <!-- Top Navigation -->
+        <header class="h-16 border-b border-gray-800/50 flex items-center justify-between px-6 backdrop-blur-md bg-gray-950/50 z-10">
+            <h1 class="text-lg font-light tracking-tight text-white">Talk to <span class="font-semibold text-brand-500">Gemini Live</span></h1>
+            
+            <div class="flex items-center gap-2 bg-gray-900 p-1 rounded-lg border border-gray-800">
+                <button class="mode-toggle px-3 py-1.5 rounded-md text-xs font-medium transition-all hover:bg-gray-800 text-gray-400 data-[active=true]:bg-brand-600 data-[active=true]:text-white" data-mode="audio" title="Force Audio">
+                    <i class="fas fa-microphone mr-1.5"></i> Talk
+                </button>
+                <button class="mode-toggle px-3 py-1.5 rounded-md text-xs font-medium transition-all hover:bg-gray-800 text-gray-400 data-[active=true]:bg-brand-600 data-[active=true]:text-white" data-mode="camera" title="Toggle Camera">
+                    <i class="fas fa-video mr-1.5"></i> Webcam
+                </button>
+                <button class="mode-toggle px-3 py-1.5 rounded-md text-xs font-medium transition-all hover:bg-gray-800 text-gray-400 data-[active=true]:bg-brand-600 data-[active=true]:text-white" data-mode="screen" title="Toggle Screen Share">
+                    <i class="fas fa-desktop mr-1.5"></i> Screen
+                </button>
+            </div>
+
+            <div>
+                <button id="startBtn" class="bg-brand-600 hover:bg-brand-500 text-white px-5 py-1.5 rounded-md text-xs font-bold transition-colors shadow-lg shadow-brand-500/20">
+                    START SESSION
+                </button>
+                <button id="stopBtn" class="bg-red-600 hover:bg-red-500 text-white px-5 py-1.5 rounded-md text-xs font-bold transition-colors shadow-lg shadow-red-500/20 hidden">
+                    STOP SESSION
+                </button>
+            </div>
+        </header>
+
+        <!-- Live Area -->
+        <div class="flex-1 flex flex-col items-center justify-center relative p-6">
+            
+            <!-- Transcript Overlay -->
+            <div id="messages" class="absolute top-4 left-0 right-0 mx-auto w-full max-w-3xl h-64 overflow-y-auto space-y-2 p-4 mask-image-b hidden z-0">
+                <!-- Messages injected here -->
+            </div>
+
+            <!-- Visualization / Placeholder -->
+            <div class="flex flex-col items-center justify-center space-y-6 z-10">
+                <div class="w-32 h-32 rounded-full bg-gradient-to-br from-gray-800 to-gray-900 border border-gray-700 flex items-center justify-center shadow-2xl relative">
+                    <div id="pulse-ring" class="absolute inset-0 rounded-full border-2 border-brand-500 opacity-0 transition-opacity"></div>
+                    <i class="fas fa-wave-square text-4xl text-gray-600"></i>
+                </div>
+                <div class="text-center">
+                    <p class="text-gray-400 text-sm">Ready to connect</p>
+                    <p class="text-gray-600 text-xs mt-1">Configure your settings and press Start</p>
+                </div>
+            </div>
+
+            <!-- Bottom Floating Bar -->
+            <div class="glass-panel absolute bottom-8 w-[90%] max-w-2xl rounded-2xl p-3 flex flex-col gap-3 shadow-2xl z-20">
+                <div class="flex items-center bg-gray-900/50 rounded-xl px-3 py-2 border border-gray-700/50 focus-within:border-brand-500/50 focus-within:bg-gray-900 transition-colors">
+                    <input type="text" id="messageInput" class="bg-transparent border-none text-sm text-white w-full focus:ring-0 placeholder-gray-500" placeholder="Type a message to Gemini...">
+                    <button id="sendButton" class="ml-2 text-gray-400 hover:text-white transition-colors bg-gray-800 hover:bg-brand-600 p-2 rounded-lg">
+                        <i class="fas fa-arrow-up"></i>
+                    </button>
+                </div>
+                
+                <div class="flex items-center justify-between px-1">
+                    <div class="flex gap-2">
+                        <button class="flex items-center gap-1.5 bg-gray-800 hover:bg-gray-700 text-gray-300 px-3 py-1.5 rounded-lg text-xs transition-colors border border-gray-700">
+                            <i class="fas fa-th-large text-[10px]"></i> Tools
+                        </button>
+                        <button class="flex items-center gap-1.5 bg-gray-800 hover:bg-gray-700 text-gray-300 px-3 py-1.5 rounded-lg text-xs transition-colors border border-gray-700">
+                            <i class="fab fa-google text-[10px]"></i> Google Search
+                        </button>
+                    </div>
+                    <div class="flex gap-4 text-gray-500">
+                        <i class="fas fa-microphone cursor-pointer hover:text-white transition-colors"></i>
+                        <i class="fas fa-video cursor-pointer hover:text-white transition-colors"></i>
+                        <i class="fas fa-desktop cursor-pointer hover:text-white transition-colors"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- LOGIC -->
+    <script>
+        let websocket = null;
+        let activeModes = new Set(['audio']); // Default to audio
+        
+        const messagesDiv = document.getElementById('messages');
+        const messageInput = document.getElementById('messageInput');
+        const sendButton = document.getElementById('sendButton');
+        const statusDiv = document.getElementById('status');
+        const modeToggles = document.querySelectorAll('.mode-toggle');
+        const startBtn = document.getElementById('startBtn');
+        const stopBtn = document.getElementById('stopBtn');
+        const activeFeaturesDiv = document.getElementById('active-features');
+        const pulseRing = document.getElementById('pulse-ring');
+
+        // Feature compatibility handlers
+        function handleFeatureCompatibility() {
+            const affective = document.getElementById('config-affective').checked;
+            const proactive = document.getElementById('config-proactive').checked;
+            const notice = document.getElementById('api-version-notice');
+            
+            if (affective || proactive) {
+                notice.style.display = 'block'; // Tailwind "block"
+                notice.classList.remove('hidden');
+            } else {
+                notice.classList.add('hidden');
+            }
+            updateActiveFeatures();
+        }
+
+        function handleThinkingToggle() {
+            const thinking = document.getElementById('config-thinking').checked;
+            const thinkingOptions = document.getElementById('thinking-options');
+            if(thinking) thinkingOptions.classList.remove('hidden');
+            else thinkingOptions.classList.add('hidden');
+            updateActiveFeatures();
+        }
+
+        function handleVadToggle() {
+            const vadEnabled = document.getElementById('config-vad').checked;
+            const vadOptions = document.getElementById('vad-options');
+            if(vadEnabled) vadOptions.classList.remove('hidden');
+            else vadOptions.classList.add('hidden');
+            updateActiveFeatures();
+        }
+
+        function updateActiveFeatures() {
+            const features = [];
+            
+            // Response modality
+            const modality = document.getElementById('config-response-modality').value;
+            features.push(`Mode: ${modality}`);
+            
+            // Voice
+            const voice = document.getElementById('config-voice').value;
+            if (voice !== 'Aoede') features.push(`Voice: ${voice}`);
+            
+            // Native audio features
+            if (document.getElementById('config-affective').checked) features.push('Affective');
+            if (document.getElementById('config-proactive').checked) features.push('Proactive');
+            
+            // Transcription
+            if (document.getElementById('config-input-transcription').checked) features.push('InTranscript');
+            if (document.getElementById('config-output-transcription').checked) features.push('OutTranscript');
+            
+            // Thinking
+            if (document.getElementById('config-thinking').checked) {
+                const budget = document.getElementById('config-budget').value;
+                features.push(`Think(${budget})`);
+            }
+            
+            // VAD
+            if (document.getElementById('config-vad').checked) features.push('AutoVAD');
+            
+            activeFeaturesDiv.innerHTML = features.length > 0 
+                ? `<span class="text-brand-500 font-bold">Active:</span> ${features.join(', ')}`
+                : '';
+        }
+
+        function addMessage(sender, text) {
+            messagesDiv.classList.remove('hidden'); // Ensure visible
+            const msgEl = document.createElement('div');
+            const isUser = sender === 'You';
+            
+            msgEl.className = isUser 
+                ? 'bg-brand-600/20 border border-brand-500/30 p-3 rounded-xl text-sm text-brand-100 ml-auto max-w-[80%]' 
+                : 'bg-gray-800/80 border border-gray-700 p-3 rounded-xl text-sm text-gray-200 mr-auto max-w-[80%]';
+            
+            msgEl.innerHTML = `<strong class="block text-xs opacity-70 mb-1">${sender}</strong>${text}`;
+            messagesDiv.appendChild(msgEl);
+            messagesDiv.scrollTop = messagesDiv.scrollHeight;
+        }
+
+        // Initialize button states
+        modeToggles.forEach(btn => {
+            if (activeModes.has(btn.dataset.mode)) {
+                btn.setAttribute('data-active', 'true');
+            }
+            
+            btn.addEventListener('click', () => {
+                const mode = btn.dataset.mode;
+                
+                // Audio is mandatory
+                if (mode === 'audio') {
+                    activeModes.add('audio');
+                    btn.setAttribute('data-active', 'true');
+                    return;
+                }
+
+                if (activeModes.has(mode)) {
+                    activeModes.delete(mode);
+                    btn.setAttribute('data-active', 'false');
+                } else {
+                    activeModes.add(mode);
+                    btn.setAttribute('data-active', 'true');
+                }
+                
+                if (websocket) {
+                    reconnect();
+                }
+            });
+        });
+
+        function getWebsocketUrl() {
+            const modesStr = Array.from(activeModes).join(',');
+            const protocol = window.location.protocol === 'https:' ? 'wss' : 'ws';
+            return `${protocol}://${window.location.host}/ws/live-audio/${modesStr}/`;
+        }
+
+        function connect() {
+            if (websocket) return;
+
+            const url = getWebsocketUrl();
+            websocket = new WebSocket(url);
+
+            websocket.onopen = function(event) {
+                statusDiv.textContent = 'Connected';
+                statusDiv.className = "text-xs px-2 py-1 rounded bg-green-500/10 text-green-400 border border-green-500/20";
+                
+                startBtn.classList.add('hidden');
+                stopBtn.classList.remove('hidden');
+                
+                // Visual Pulse
+                pulseRing.classList.add('recording-pulse');
+                pulseRing.classList.remove('opacity-0');
+
+                // Build comprehensive configuration from all sidebar options
+                const config = {
+                    // Basic settings
+                    voice: document.getElementById('config-voice').value,
+                    system_instructions: document.getElementById('systemInstructions').value,
+                    temperature: parseFloat(document.getElementById('param-temp').value),
+                    top_p: parseFloat(document.getElementById('param-top-p').value),
+                    
+                    // Response modality
+                    response_modality: document.getElementById('config-response-modality').value,
+                    media_resolution: document.getElementById('config-media-resolution').value,
+                    
+                    // Native Audio Features (v1alpha)
+                    affective_dialog: document.getElementById('config-affective').checked,
+                    proactive_audio: document.getElementById('config-proactive').checked,
+                    
+                    // Transcription
+                    input_transcription: document.getElementById('config-input-transcription').checked,
+                    output_transcription: document.getElementById('config-output-transcription').checked,
+                    
+                    // Thinking Mode
+                    thinking_enabled: document.getElementById('config-thinking').checked,
+                    thinking_budget: parseInt(document.getElementById('config-budget').value),
+                    include_thoughts: document.getElementById('config-include-thoughts').checked,
+                    
+                    // VAD Configuration
+                    vad_enabled: document.getElementById('config-vad').checked,
+                    start_sensitivity: document.getElementById('config-start-sensitivity').value,
+                    end_sensitivity: document.getElementById('config-end-sensitivity').value,
+                    silence_duration: parseInt(document.getElementById('config-silence-duration').value),
+                    
+                    // Turn Coverage
+                    turn_coverage: document.getElementById('config-turn-coverage').value
+                };
+                
+                websocket.send(JSON.stringify({
+                    type: 'setup',
+                    config: config
+                }));
+                
+                // Show active features
+                updateActiveFeatures();
+                addMessage('System', 'Live session started with your configuration');
+            };
+
+            websocket.onmessage = function(event) {
+                try {
+                    const data = JSON.parse(event.data);
+                    
+                    // Handle different message types
+                    switch(data.type) {
+                        case 'error':
+                            addMessage('Error', data.message);
+                            break;
+                            
+                        case 'session_update':
+                            // Store session handle for resumption
+                            localStorage.setItem('lastSessionHandle', data.handle);
+                            addMessage('System', 'Session updated - handle saved');
+                            break;
+                            
+                        case 'go_away':
+                            // Show connection warning
+                            const minsLeft = Math.ceil(data.time_left / 60);
+                            addMessage('Warning', `Connection will close in ${minsLeft} minutes`);
+                            break;
+                            
+                        case 'generation_complete':
+                            // addMessage('System', 'Generation completed'); // Optional: Too noisy
+                            break;
+                            
+                        default:
+                            addMessage('Gemini', event.data);
+                    }
+                } catch (e) {
+                    addMessage('Gemini', event.data);
+                }
+            };
+
+            websocket.onclose = function(event) {
+                statusDiv.textContent = 'Disconnected';
+                statusDiv.className = "text-xs px-2 py-1 rounded bg-red-500/10 text-red-400 border border-red-500/20";
+                startBtn.classList.remove('hidden');
+                stopBtn.classList.add('hidden');
+                pulseRing.classList.remove('recording-pulse');
+                pulseRing.classList.add('opacity-0');
+            };
+
+            websocket.onerror = function(error) {
+                addMessage('Error', 'WebSocket connection error');
+            };
+        }
+
+        function disconnect() {
+            if (websocket) {
+                websocket.close();
+                websocket = null;
+            }
+        }
+
+        function reconnect() {
+            disconnect();
+            statusDiv.textContent = 'Updating...';
+            statusDiv.className = "text-xs px-2 py-1 rounded bg-yellow-500/10 text-yellow-400 border border-yellow-500/20";
+            setTimeout(connect, 500);
+        }
+
+        startBtn.addEventListener('click', () => {
+            // Enforce audio is on
+            activeModes.add('audio');
+            const audioBtn = document.querySelector('.mode-toggle[data-mode="audio"]');
+            if(audioBtn) audioBtn.setAttribute('data-active', 'true');
+            connect();
+        });
+
+        stopBtn.addEventListener('click', () => {
+            disconnect();
+        });
+
+        function sendMessage(message) {
+            if (websocket && websocket.readyState === WebSocket.OPEN) {
+                websocket.send(JSON.stringify({
+                    type: 'text',
+                    text: message
+                }));
+                addMessage('You', message);
+                messageInput.value = '';
+            } else {
+                addMessage('System', 'Connect first to send messages');
+            }
+        }
+
+        sendButton.addEventListener('click', function() {
             const message = messageInput.value.trim();
             if (message) {
                 sendMessage(message);
             }
-        }
-    });
+        });
 
-    // Removed auto-connect on load to respect "Starting live" requirement
-    
-    // Handle page unload
-    window.addEventListener('beforeunload', function() {
-        disconnect();
-    });
+        messageInput.addEventListener('keypress', function(event) {
+            if (event.key === 'Enter') {
+                const message = messageInput.value.trim();
+                if (message) {
+                    sendMessage(message);
+                }
+            }
+        });
+        
+        // Handle page unload
+        window.addEventListener('beforeunload', function() {
+            disconnect();
+        });
 
-    // Enhanced UI validation
-    function validateFeatureCompatibility() {
-        handleFeatureCompatibility();  // Existing logic
-        
-        // New validation indicators
-        const responseModality = document.getElementById('config-response-modality').value;
-        const usingText = responseModality === 'TEXT';
-        
-        // Show/hide native feature warnings
-        document.getElementById('affective-warning').style.display = 
-            usingText && document.getElementById('config-affective').checked ? 'block' : 'none';
+        // Enhanced UI validation
+        function validateFeatureCompatibility() {
+            handleFeatureCompatibility();  // Existing logic
             
-        // Disable native features when in TEXT mode
-        document.querySelectorAll('.native-feature-toggle').forEach(el => {
-            el.disabled = usingText;
-            if (usingText) el.checked = false;
-        });
-    }
+            // New validation indicators
+            const responseModality = document.getElementById('config-response-modality').value;
+            const usingText = responseModality === 'TEXT';
+            
+            // Show/hide native feature warnings
+            const warningEl = document.getElementById('affective-warning');
+            if(usingText && document.getElementById('config-affective').checked) {
+                warningEl.classList.remove('hidden');
+            } else {
+                warningEl.classList.add('hidden');
+            }
+                
+            // Disable native features when in TEXT mode
+            document.querySelectorAll('.native-feature-toggle').forEach(el => {
+                el.disabled = usingText;
+                if (usingText) el.checked = false;
+                
+                // Visual disabled state
+                if(usingText) el.parentElement.classList.add('opacity-50', 'cursor-not-allowed');
+                else el.parentElement.classList.remove('opacity-50', 'cursor-not-allowed');
+            });
+        }
 
-    // Initialize UI state
-    document.addEventListener('DOMContentLoaded', function() {
-        handleThinkingToggle();
-        handleVadToggle();
-        validateFeatureCompatibility();
-        updateActiveFeatures();
-        
-        // Add change listeners to all config inputs
-        document.querySelectorAll('.sidebar-control input, .sidebar-control select, .sidebar-item select').forEach(el => {
-            el.addEventListener('change', updateActiveFeatures);
+        // Initialize UI state
+        document.addEventListener('DOMContentLoaded', function() {
+            handleThinkingToggle();
+            handleVadToggle();
+            validateFeatureCompatibility();
+            updateActiveFeatures();
+            
+            // Update range slider values visually
+            document.querySelectorAll('input[type=range]').forEach(input => {
+                input.addEventListener('input', (e) => {
+                    const id = e.target.id;
+                    // Map ids to value spans
+                    if(id === 'param-temp') document.getElementById('tempValue').innerText = e.target.value;
+                    if(id === 'param-top-p') document.getElementById('topPValue').innerText = e.target.value;
+                    if(id === 'config-budget') document.getElementById('budgetValue').innerText = e.target.value;
+                    if(id === 'config-silence-duration') document.getElementById('silenceValue').innerText = e.target.value;
+                });
+            });
+
+            // Add change listeners to all config inputs
+            document.querySelectorAll('input, select').forEach(el => {
+                el.addEventListener('change', () => {
+                    updateActiveFeatures();
+                    if(el.id === 'config-response-modality') validateFeatureCompatibility();
+                });
+            });
         });
-    });
-</script>
-{% endblock %}
+    </script>
+</body>
+</html>
