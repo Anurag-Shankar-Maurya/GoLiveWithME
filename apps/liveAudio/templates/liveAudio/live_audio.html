@@ -4,74 +4,262 @@
 
 {% block extra_head %}
 <style>
-    .live-container {
-        background-color: white;
-        border-radius: 10px;
-        padding: 20px;
-        margin: 20px 0;
-        box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+    .live-content {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        position: relative;
     }
-    .status {
-        padding: 10px;
-        margin: 10px 0;
-        border-radius: 5px;
+    .title-area {
         text-align: center;
-        font-weight: bold;
+        margin-bottom: 2rem;
     }
-    .status.connected {
-        background-color: #d4edda;
-        color: #155724;
+    .title-area h1 {
+        font-size: 2.5rem;
+        font-weight: 400;
+        margin-bottom: 1.5rem;
     }
-    .status.disconnected {
-        background-color: #f8d7da;
-        color: #721c24;
-    }
-    .message-input-group {
+    .button-group {
         display: flex;
         gap: 10px;
-        margin-top: 10px;
+        justify-content: center;
     }
-    .message-input {
-        flex-grow: 1;
-        padding: 10px;
-        border: 1px solid #ccc;
-        border-radius: 5px;
-    }
-    .messages-box {
-        height: 400px;
+    .sidebar {
+        width: 300px;
+        background: #000;
+        border-left: 1px solid #333;
+        padding: 1rem;
+        font-size: 0.85rem;
         overflow-y: auto;
-        border: 1px solid #eee;
-        padding: 15px;
-        margin: 10px 0;
-        background-color: #fafafa;
-        border-radius: 5px;
     }
-    .message-item {
-        margin-bottom: 8px;
-        padding: 5px 10px;
+    .sidebar-section {
+        margin-bottom: 1.5rem;
+        padding-bottom: 1rem;
+        border-bottom: 1px solid #222;
+    }
+    .sidebar-section h3 {
+        color: #888;
+        font-size: 0.8rem;
+        text-transform: uppercase;
+        margin-bottom: 0.5rem;
+    }
+    .sidebar-item {
+        margin-bottom: 1rem;
+    }
+    .sidebar-item label {
+        display: block;
+        margin-bottom: 0.3rem;
+    }
+    .sidebar-control {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 1rem;
+    }
+    .toggle-switch {
+        position: relative;
+        display: inline-block;
+        width: 40px;
+        height: 20px;
+    }
+    .toggle-switch input { opacity: 0; width: 0; height: 0; }
+    .slider {
+        position: absolute;
+        cursor: pointer;
+        top: 0; left: 0; right: 0; bottom: 0;
+        background-color: #333;
+        transition: .4s;
+        border-radius: 20px;
+    }
+    .slider:before {
+        position: absolute;
+        content: "";
+        height: 16px; width: 16px;
+        left: 2px; bottom: 2px;
+        background-color: white;
+        transition: .4s;
+        border-radius: 50%;
+    }
+    input:checked + .slider { background-color: var(--primary-color); }
+    input:checked + .slider:before { transform: translateX(20px); }
+
+    .bottom-bar {
+        position: absolute;
+        bottom: 2rem;
+        width: 90%;
+        max-width: 800px;
+        background: #111;
+        padding: 0.8rem 1.2rem;
+        border-radius: 12px;
+        border: 1px solid #333;
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+    }
+    .input-row {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+    }
+    .input-row input {
+        background: transparent;
+        border: none;
+        color: white;
+        flex: 1;
+        padding: 0.5rem;
+        outline: none;
+    }
+    .tool-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+    }
+    .tool-group {
+        display: flex;
+        gap: 1rem;
+        color: #888;
+        font-size: 1.1rem;
+    }
+    .tool-group i {
+        cursor: pointer;
+    }
+    .tool-group i:hover {
+        color: white;
+    }
+    select {
+        background: #111;
+        color: white;
+        border: 1px solid #333;
+        padding: 0.3rem;
+        font-size: 0.85rem;
+        width: 100%;
         border-radius: 4px;
-        background: #fff;
-        border-left: 3px solid var(--primary-color);
+    }
+    input[type="range"] {
+        width: 100%;
+        accent-color: var(--primary-color);
     }
 </style>
 {% endblock %}
 
 {% block content %}
-<div class="card">
-    <h1>Live Audio Chat</h1>
-    <p>Current Mode: <strong>{{ mode }}</strong></p>
-
-    <div class="live-container">
-        <div id="status" class="status disconnected">
-            Disconnected
+<div class="live-content">
+    <div class="title-area">
+        <h1>Talk to Gemini live</h1>
+        <div class="button-group">
+            <button class="btn btn-active" title="Audio Only"><i class="fas fa-microphone"></i> Talk</button>
+            <button class="btn" title="Enable Camera"><i class="fas fa-video"></i> Webcam</button>
+            <button class="btn" title="Share Screen"><i class="fas fa-desktop"></i> Share Screen</button>
         </div>
+    </div>
 
-        <div class="messages-box" id="messages"></div>
+    <div class="messages" id="messages" style="display: none;"></div>
 
-        <div class="message-input-group">
-            <input type="text" id="messageInput" class="message-input" placeholder="Type your message...">
-            <button id="sendButton" class="btn btn-primary">Send</button>
-            <button id="quitButton" class="btn btn-danger">Quit</button>
+    <div class="bottom-bar">
+        <div class="input-row">
+            <input type="text" id="messageInput" placeholder="Start typing a prompt">
+            <button id="sendButton" class="btn" style="background: transparent; border: none; padding: 0;">
+                <span style="color: #666;">Run Ctrl ↵</span>
+                <i class="fas fa-arrow-up-right-from-square" style="color: #888; margin-left: 10px;"></i>
+            </button>
+        </div>
+        <div class="tool-bar">
+            <div class="tool-group">
+                <div class="btn" style="border-radius: 8px; font-size: 0.75rem; padding: 0.2rem 0.6rem;">
+                    <i class="fas fa-th-large"></i> Tools
+                </div>
+                <div class="btn" style="border-radius: 8px; font-size: 0.75rem; padding: 0.2rem 0.6rem;">
+                    <i class="fab fa-google"></i> Grounding with Google Search
+                </div>
+            </div>
+            <div class="tool-group">
+                <i class="fas fa-microphone"></i>
+                <i class="fas fa-video"></i>
+                <i class="fas fa-desktop"></i>
+                <i class="fas fa-plus"></i>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block sidebar %}
+<div class="sidebar">
+    <div class="sidebar-section">
+        <h3>System instructions</h3>
+        <p style="color: #666; font-size: 0.8rem;">Optional tone and style instructions for the model</p>
+    </div>
+
+    <div class="sidebar-section">
+        <h3>API Status</h3>
+        <div id="status" class="status disconnected">Disconnected</div>
+    </div>
+
+    <div class="sidebar-section">
+        <h3>Voice</h3>
+        <select>
+            <option>Aoede</option>
+            <option>Charon</option>
+            <option>Fenrir</option>
+            <option>Kore</option>
+            <option>Puck</option>
+        </select>
+    </div>
+
+    <div class="sidebar-section">
+        <h3>Media resolution</h3>
+        <select>
+            <option>66 tokens / image</option>
+            <option>Low</option>
+            <option>Medium</option>
+            <option>High</option>
+        </select>
+    </div>
+
+    <div class="sidebar-section">
+        <div class="sidebar-control">
+            <span>Turn coverage</span>
+            <label class="toggle-switch">
+                <input type="checkbox">
+                <span class="slider"></span>
+            </label>
+        </div>
+    </div>
+
+    <div class="sidebar-section">
+        <h3>Thinking</h3>
+        <div class="sidebar-control">
+            <span>Thinking mode</span>
+            <label class="toggle-switch">
+                <input type="checkbox" checked>
+                <span class="slider"></span>
+            </label>
+        </div>
+        <div class="sidebar-item">
+            <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem;">
+                <span>Set thinking budget</span>
+                <span id="budgetValue">8000</span>
+            </div>
+            <input type="range" min="0" max="16000" value="8000" step="1000" oninput="document.getElementById('budgetValue').innerText = this.value">
+        </div>
+    </div>
+
+    <div class="sidebar-section">
+        <div class="sidebar-control">
+            <span>Affective dialog</span>
+            <label class="toggle-switch">
+                <input type="checkbox" checked>
+                <span class="slider"></span>
+            </label>
+        </div>
+        <div class="sidebar-control">
+            <span>Proactive audio</span>
+            <label class="toggle-switch">
+                <input type="checkbox">
+                <span class="slider"></span>
+            </label>
         </div>
     </div>
 </div>
@@ -84,7 +272,6 @@
     const messagesDiv = document.getElementById('messages');
     const messageInput = document.getElementById('messageInput');
     const sendButton = document.getElementById('sendButton');
-    const quitButton = document.getElementById('quitButton');
     const statusDiv = document.getElementById('status');
 
     function connect() {
@@ -92,22 +279,22 @@
 
         websocket.onopen = function(event) {
             statusDiv.textContent = 'Connected';
-            statusDiv.className = 'status connected';
-            addMessage('System', 'Connected to live audio session');
+            statusDiv.style.color = '#28a745';
+            console.log('Connected to live session');
         };
 
         websocket.onmessage = function(event) {
-            addMessage('Gemini', event.data);
+            console.log('Message from server: ', event.data);
+            // In a real app, you might display some overlay or transcript here
         };
 
         websocket.onclose = function(event) {
             statusDiv.textContent = 'Disconnected';
-            statusDiv.className = 'status disconnected';
-            addMessage('System', 'Disconnected from live audio session');
+            statusDiv.style.color = '#dc3545';
         };
 
         websocket.onerror = function(error) {
-            addMessage('Error', 'WebSocket error occurred');
+            console.error('WebSocket error occurred');
         };
     }
 
@@ -121,17 +308,9 @@
     function sendMessage(message) {
         if (websocket && websocket.readyState === WebSocket.OPEN) {
             websocket.send(message);
-            addMessage('You', message);
             messageInput.value = '';
+            console.log('Sent: ' + message);
         }
-    }
-
-    function addMessage(sender, text) {
-        const messageElement = document.createElement('div');
-        messageElement.className = 'message-item';
-        messageElement.innerHTML = `<strong>${sender}:</strong> ${text}`;
-        messagesDiv.appendChild(messageElement);
-        messagesDiv.scrollTop = messagesDiv.scrollHeight;
     }
 
     sendButton.addEventListener('click', function() {
@@ -148,11 +327,6 @@
                 sendMessage(message);
             }
         }
-    });
-
-    quitButton.addEventListener('click', function() {
-        sendMessage('q');
-        disconnect();
     });
 
     // Connect when page loads
