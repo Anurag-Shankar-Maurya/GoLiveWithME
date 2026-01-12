@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GoLiveWithMe - Live Audio</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        .container {
+            background-color: #f5f5f5;
+            border-radius: 10px;
+            padding: 20px;
+            margin: 20px 0;
+        }
+        .status {
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 5px;
+        }
+        .status.connected {
+            background-color: #d4edda;
+            color: #155724;
+        }
+        .status.disconnected {
+            background-color: #f8d7da;
+            color: #721c24;
+        }
+        .message-input {
+            width: 100%;
+            padding: 10px;
+            margin: 10px 0;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+        }
+        button {
+            background-color: #007bff;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        button:hover {
+            background-color: #0056b3;
+        }
+        button:disabled {
+            background-color: #ccc;
+            cursor: not-allowed;
+        }
+        .messages {
+            height: 300px;
+            overflow-y: auto;
+            border: 1px solid #ccc;
+            padding: 10px;
+            margin: 10px 0;
+            background-color: white;
+        }
+    </style>
+</head>
+<body>
+    <h1>GoLiveWithMe - Live Audio Chat</h1>
+    <p>Mode: {{ mode }}</p>
+
+    <div class="container">
+        <div id="status" class="status disconnected">
+            Disconnected
+        </div>
+
+        <div class="messages" id="messages"></div>
+
+        <input type="text" id="messageInput" class="message-input" placeholder="Type your message...">
+        <button id="sendButton">Send</button>
+        <button id="quitButton">Quit</button>
+    </div>
+
+    <script>
+        const websocketUrl = '{{ websocket_url }}';
+        let websocket = null;
+        const messagesDiv = document.getElementById('messages');
+        const messageInput = document.getElementById('messageInput');
+        const sendButton = document.getElementById('sendButton');
+        const quitButton = document.getElementById('quitButton');
+        const statusDiv = document.getElementById('status');
+
+        function connect() {
+            websocket = new WebSocket(websocketUrl);
+
+            websocket.onopen = function(event) {
+                statusDiv.textContent = 'Connected';
+                statusDiv.className = 'status connected';
+                addMessage('Connected to live audio session');
+            };
+
+            websocket.onmessage = function(event) {
+                addMessage('Gemini: ' + event.data);
+            };
+
+            websocket.onclose = function(event) {
+                statusDiv.textContent = 'Disconnected';
+                statusDiv.className = 'status disconnected';
+                addMessage('Disconnected from live audio session');
+            };
+
+            websocket.onerror = function(error) {
+                addMessage('Error: ' + error);
+            };
+        }
+
+        function disconnect() {
+            if (websocket) {
+                websocket.close();
+                websocket = null;
+            }
+        }
+
+        function sendMessage(message) {
+            if (websocket && websocket.readyState === WebSocket.OPEN) {
+                websocket.send(message);
+                addMessage('You: ' + message);
+                messageInput.value = '';
+            }
+        }
+
+        function addMessage(message) {
+            const messageElement = document.createElement('div');
+            messageElement.textContent = message;
+            messagesDiv.appendChild(messageElement);
+            messagesDiv.scrollTop = messagesDiv.scrollHeight;
+        }
+
+        sendButton.addEventListener('click', function() {
+            const message = messageInput.value.trim();
+            if (message) {
+                sendMessage(message);
+            }
+        });
+
+        messageInput.addEventListener('keypress', function(event) {
+            if (event.key === 'Enter') {
+                const message = messageInput.value.trim();
+                if (message) {
+                    sendMessage(message);
+                }
+            }
+        });
+
+        quitButton.addEventListener('click', function() {
+            sendMessage('q');
+            disconnect();
+        });
+
+        // Connect when page loads
+        connect();
+
+        // Handle page unload
+        window.addEventListener('beforeunload', function() {
+            disconnect();
+        });
+    </script>
+</body>
+</html>

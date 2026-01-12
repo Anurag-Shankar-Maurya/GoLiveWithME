@@ -38,6 +38,9 @@ INSTALLED_APPS = [
     'django.contrib.messages',
     'django.contrib.staticfiles',
 
+    # Channels
+    'channels',
+
     # Custom apps
     'apps.users',
     'apps.liveAudio',
@@ -71,6 +74,9 @@ TEMPLATES = [
 ]
 
 WSGI_APPLICATION = 'GoLiveWithMe.wsgi.application'
+
+# Channels
+ASGI_APPLICATION = 'GoLiveWithMe.asgi.application'
 
 
 # Database
