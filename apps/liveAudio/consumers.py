@@ -273,10 +273,33 @@ class LiveAudioConsumer(AsyncWebsocketConsumer):
 
     async def disconnect(self, close_code):
         self.is_connected_to_gemini = False
+
+        # Cancel the Gemini task first
         if hasattr(self, 'gemini_task'):
             self.gemini_task.cancel()
+            try:
+                await self.gemini_task
+            except asyncio.CancelledError:
+                pass
+
+        # Clean up audio streams
         if self.audio_stream:
-            self.audio_stream.close()
+            try:
+                if self.audio_stream.is_active():
+                    self.audio_stream.stop_stream()
+                self.audio_stream.close()
+            except Exception as e:
+                print(f"Error closing audio input stream: {e}")
+            finally:
+                self.audio_stream = None
+
+        # Clear all references to prevent circular references
+        self.session = None
+        self.audio_in_queue = None
+        self.out_queue = None
+
+        # Don't terminate global PyAudio instance - let it be managed by the system
+        # The segmentation fault might be caused by terminating PyAudio while other threads are using it
 
     def _get_frame(self, cap):
         # Read the frame
