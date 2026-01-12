@@ -148,10 +148,14 @@
 <div class="live-content">
     <div class="title-area">
         <h1>Talk to Gemini live</h1>
-        <div class="button-group">
-            <button class="btn mode-toggle" data-mode="audio" title="Toggle Audio"><i class="fas fa-microphone"></i> Talk</button>
+        <div class="button-group" style="margin-bottom: 1.5rem;">
+            <button class="btn mode-toggle" data-mode="audio" title="Force Audio"><i class="fas fa-microphone"></i> Talk</button>
             <button class="btn mode-toggle" data-mode="camera" title="Toggle Camera"><i class="fas fa-video"></i> Webcam</button>
             <button class="btn mode-toggle" data-mode="screen" title="Toggle Screen Share"><i class="fas fa-desktop"></i> Share Screen</button>
+        </div>
+        <div class="button-group">
+            <button id="startBtn" class="btn" style="background: var(--primary-color); border: none; padding: 0.6rem 2rem; font-weight: bold;">START SESSION</button>
+            <button id="stopBtn" class="btn" style="background: var(--danger-color); border: none; padding: 0.6rem 2rem; font-weight: bold; display: none;">STOP SESSION</button>
         </div>
     </div>
 
@@ -275,15 +279,11 @@
     const sendButton = document.getElementById('sendButton');
     const statusDiv = document.getElementById('status');
     const modeToggles = document.querySelectorAll('.mode-toggle');
+    const startBtn = document.getElementById('startBtn');
+    const stopBtn = document.getElementById('stopBtn');
 
     function addMessage(sender, text) {
         console.log(`${sender}: ${text}`);
-        if (messagesDiv.style.display !== 'none') {
-            const el = document.createElement('div');
-            el.innerHTML = `<strong>${sender}:</strong> ${text}`;
-            messagesDiv.appendChild(el);
-            messagesDiv.scrollTop = messagesDiv.scrollHeight;
-        }
     }
 
     // Initialize button states
@@ -294,15 +294,23 @@
         
         btn.addEventListener('click', () => {
             const mode = btn.dataset.mode;
+            
+            // Audio is mandatory
+            if (mode === 'audio') {
+                activeModes.add('audio');
+                btn.classList.add('btn-active');
+                return;
+            }
+
             if (activeModes.has(mode)) {
-                if (activeModes.size > 1) { // Don't allow 0 modes
-                    activeModes.delete(mode);
-                    btn.classList.remove('btn-active');
-                    reconnect();
-                }
+                activeModes.delete(mode);
+                btn.classList.remove('btn-active');
             } else {
                 activeModes.add(mode);
                 btn.classList.add('btn-active');
+            }
+            
+            if (websocket) {
                 reconnect();
             }
         });
@@ -323,6 +331,8 @@
         websocket.onopen = function(event) {
             statusDiv.textContent = 'Connected';
             statusDiv.style.color = '#28a745';
+            startBtn.style.display = 'none';
+            stopBtn.style.display = 'block';
             addMessage('System', `Connected with: ${Array.from(activeModes).join(', ')}`);
         };
 
@@ -333,6 +343,8 @@
         websocket.onclose = function(event) {
             statusDiv.textContent = 'Disconnected';
             statusDiv.style.color = '#dc3545';
+            startBtn.style.display = 'block';
+            stopBtn.style.display = 'none';
         };
 
         websocket.onerror = function(error) {
@@ -349,17 +361,26 @@
 
     function reconnect() {
         disconnect();
-        statusDiv.textContent = 'Reconnecting...';
+        statusDiv.textContent = 'Updating...';
         statusDiv.style.color = '#ffc107';
-        // Small delay to allow server cleanup
         setTimeout(connect, 500);
     }
+
+    startBtn.addEventListener('click', () => {
+        // Enforce audio is on
+        activeModes.add('audio');
+        document.querySelector('.mode-toggle[data-mode="audio"]').classList.add('btn-active');
+        connect();
+    });
+
+    stopBtn.addEventListener('click', () => {
+        disconnect();
+    });
 
     function sendMessage(message) {
         if (websocket && websocket.readyState === WebSocket.OPEN) {
             websocket.send(message);
             messageInput.value = '';
-            addMessage('You', message);
         }
     }
 
@@ -379,9 +400,8 @@
         }
     });
 
-    // Connect when page loads
-    connect();
-
+    // Removed auto-connect on load to respect "Starting live" requirement
+    
     // Handle page unload
     window.addEventListener('beforeunload', function() {
         disconnect();
