@@ -2,4 +2,4 @@ from django.apps import AppConfig
 
 
 class LiveaudioConfig(AppConfig):
-    name = 'liveAudio'
+    name = 'apps.liveAudio'
