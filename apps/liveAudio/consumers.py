@@ -83,12 +83,18 @@ class LiveAudioConsumer(AsyncWebsocketConsumer):
             await self.connect_to_gemini(config_data)
         
         # Handle text input if already connected
-        elif self.is_connected_to_gemini:
+        elif self.is_connected_to_gemini and self.session:
             text = data.get('text', '')
             if text.lower() == "q":
                 await self.close()
             else:
-                await self.session.send(input=text or ".", end_of_turn=True)
+                try:
+                    await self.session.send(input=text or ".", end_of_turn=True)
+                except Exception as e:
+                    await self.send(text_data=json.dumps({
+                        "type": "error",
+                        "message": f"Failed to send message: {str(e)}"
+                    }))
 
     async def connect_to_gemini(self, custom_config):
         # Extract configuration values
@@ -227,6 +233,16 @@ class LiveAudioConsumer(AsyncWebsocketConsumer):
 
     async def run_gemini_session(self, config):
         try:
+            # Get previous session handle from Django cache
+            from django.core.cache import cache
+            session_handle = cache.get(f"session_handle_{self.scope['user'].id}")
+            
+            # Add session resumption config if handle exists
+            if session_handle:
+                config.session_resumption = types.SessionResumptionConfig(
+                    handle=session_handle
+                )
+
             async with (
                 self.client.aio.live.connect(model=MODEL, config=config) as session,
                 asyncio.TaskGroup() as tg,
@@ -246,6 +262,7 @@ class LiveAudioConsumer(AsyncWebsocketConsumer):
                 if "screen" in self.modes:
                     tg.create_task(self.get_screen())
 
+                # Keep the session alive
                 while True:
                     await asyncio.sleep(1)
         except asyncio.CancelledError:
@@ -342,20 +359,63 @@ class LiveAudioConsumer(AsyncWebsocketConsumer):
             await self.out_queue.put({"data": data, "mime_type": "audio/pcm"})
 
     async def receive_audio(self):
-        "Background task to reads from the websocket and write pcm chunks to the output queue"
+        "Background task to read from the websocket and write pcm chunks to the output queue"
+        from django.core.cache import cache
+        
         while True:
-            turn = self.session.receive()
-            async for response in turn:
-                if data := response.data:
-                    self.audio_in_queue.put_nowait(data)
-                    continue
-                if text := response.text:
-                    await self.send(text_data=text)
+            try:
+                # Single point of receiving - handles all message types
+                async for response in self.session.receive():
+                    # Handle audio data
+                    if data := response.data:
+                        self.audio_in_queue.put_nowait(data)
+                        continue
+                    
+                    # Handle text responses
+                    if text := response.text:
+                        await self.send(text_data=text)
+                        continue
+                    
+                    # Handle session resumption updates
+                    if response.session_resumption_update:
+                        update = response.session_resumption_update
+                        if update.resumable and update.new_handle:
+                            # Store new handle in cache for 2 hours
+                            cache.set(
+                                f"session_handle_{self.scope['user'].id}", 
+                                update.new_handle,
+                                7200
+                            )
+                            await self.send(text_data=json.dumps({
+                                "type": "session_update",
+                                "handle": update.new_handle
+                            }))
+                        continue
 
-            # If you interrupt the model, it sends a turn_complete.
-            # For interruptions to work, we need to stop playback.
-            # So empty out the audio queue because it may have loaded
-            # much more audio than has played yet.
+                    # Handle GoAway messages
+                    if response.go_away:
+                        await self.send(text_data=json.dumps({
+                            "type": "go_away",
+                            "time_left": response.go_away.time_left.total_seconds()
+                        }))
+                        continue
+
+                    # Handle generation complete
+                    if response.server_content and response.server_content.generation_complete:
+                        await self.send(text_data=json.dumps({
+                            "type": "generation_complete"
+                        }))
+                        continue
+                        
+            except Exception as e:
+                await self.send(text_data=json.dumps({
+                    "type": "error",
+                    "message": f"Audio receive error: {str(e)}"
+                }))
+                await asyncio.sleep(1)  # Prevent tight loop on errors
+                break
+
+            # Clear audio queue on interruption or error
             while not self.audio_in_queue.empty():
                 self.audio_in_queue.get_nowait()
 
