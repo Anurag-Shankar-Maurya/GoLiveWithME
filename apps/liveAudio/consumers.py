@@ -1,6 +1,7 @@
 import asyncio
 import base64
 import io
+import json
 import os
 import traceback
 
@@ -21,10 +22,12 @@ CHUNK_SIZE = 1024
 
 MODEL = "models/gemini-2.5-flash-native-audio-preview-12-2025"
 
-client = genai.Client(
-    http_options={"api_version": "v1beta"},
-    api_key=os.environ.get("GEMINI_API_KEY"),
-)
+# Clients for different API versions
+def get_client(api_version="v1beta"):
+    return genai.Client(
+        http_options={"api_version": api_version},
+        api_key=os.environ.get("GEMINI_API_KEY"),
+    )
 
 tools = [
     types.Tool(google_search=types.GoogleSearch()),
@@ -54,18 +57,12 @@ pya = pyaudio.PyAudio()
 class LiveAudioConsumer(AsyncWebsocketConsumer):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.video_mode = None
+        self.modes = None
         self.session = None
         self.audio_in_queue = None
         self.out_queue = None
-        self.send_text_task = None
-        self.receive_audio_task = None
-        self.play_audio_task = None
-        self.get_frames_task = None
-        self.get_screen_task = None
-        self.send_realtime_task = None
-        self.listen_audio_task = None
         self.audio_stream = None
+        self.is_connected_to_gemini = False
 
     async def connect(self):
         # Check authentication
@@ -76,50 +73,193 @@ class LiveAudioConsumer(AsyncWebsocketConsumer):
         self.modes = self.scope['url_route']['kwargs']['modes'].split(',')
         await self.accept()
 
+    async def receive(self, text_data):
+        import json
+        data = json.loads(text_data)
+        
+        # Handle initial configuration and connection
+        if data.get('type') == 'setup' and not self.is_connected_to_gemini:
+            config_data = data.get('config', {})
+            await self.connect_to_gemini(config_data)
+        
+        # Handle text input if already connected
+        elif self.is_connected_to_gemini:
+            text = data.get('text', '')
+            if text.lower() == "q":
+                await self.close()
+            else:
+                await self.session.send(input=text or ".", end_of_turn=True)
+
+    async def connect_to_gemini(self, custom_config):
+        # Extract configuration values
+        voice_name = custom_config.get('voice', 'Aoede')
+        system_instructions = custom_config.get('system_instructions', '')
+        
+        # Model parameters
+        temperature = float(custom_config.get('temperature', 1.0))
+        top_p = float(custom_config.get('top_p', 0.95))
+        
+        # Response modality
+        response_modality = custom_config.get('response_modality', 'AUDIO')
+        
+        # Media resolution
+        media_res_map = {
+            'low': types.MediaResolution.MEDIA_RESOLUTION_LOW,
+            'medium': types.MediaResolution.MEDIA_RESOLUTION_MEDIUM,
+            'high': types.MediaResolution.MEDIA_RESOLUTION_HIGH,
+        }
+        media_resolution = media_res_map.get(
+            custom_config.get('media_resolution', 'low').lower(),
+            types.MediaResolution.MEDIA_RESOLUTION_LOW
+        )
+        
+        # Thinking configuration
+        thinking_enabled = custom_config.get('thinking_enabled', True)
+        thinking_budget = int(custom_config.get('thinking_budget', 8000)) if thinking_enabled else 0
+        include_thoughts = custom_config.get('include_thoughts', False)
+        
+        # Native audio features (require v1alpha)
+        affective_dialog = custom_config.get('affective_dialog', False)
+        proactive_audio = custom_config.get('proactive_audio', False)
+        
+        # Transcription options
+        input_transcription = custom_config.get('input_transcription', False)
+        output_transcription = custom_config.get('output_transcription', False)
+        
+        # VAD configuration
+        vad_enabled = custom_config.get('vad_enabled', True)
+        start_sensitivity = custom_config.get('start_sensitivity', 'medium')
+        end_sensitivity = custom_config.get('end_sensitivity', 'medium')
+        silence_duration = int(custom_config.get('silence_duration', 500))
+        
+        # Turn coverage
+        turn_coverage = custom_config.get('turn_coverage', 'all')
+        turn_coverage_map = {
+            'all': 'TURN_INCLUDES_ALL_INPUT',
+            'none': 'TURN_INCLUDES_NO_INPUT',
+        }
+        
+        # Determine API version - v1alpha required for affective_dialog or proactive_audio
+        requires_alpha = affective_dialog or proactive_audio
+        api_version = "v1alpha" if requires_alpha else "v1beta"
+        self.client = get_client(api_version)
+        
+        # Build thinking config
+        thinking_config = types.ThinkingConfig(
+            thinking_budget=thinking_budget,
+            include_thoughts=include_thoughts
+        ) if thinking_enabled else types.ThinkingConfig(thinking_budget=0)
+        
+        # Build VAD config
+        start_sens_map = {
+            'low': types.StartSensitivity.START_SENSITIVITY_LOW,
+            'medium': types.StartSensitivity.START_SENSITIVITY_UNSPECIFIED,
+            'high': types.StartSensitivity.START_SENSITIVITY_HIGH,
+        }
+        end_sens_map = {
+            'low': types.EndSensitivity.END_SENSITIVITY_LOW,
+            'medium': types.EndSensitivity.END_SENSITIVITY_UNSPECIFIED,
+            'high': types.EndSensitivity.END_SENSITIVITY_HIGH,
+        }
+        
+        automatic_activity_detection = types.AutomaticActivityDetection(
+            disabled=not vad_enabled,
+            start_of_speech_sensitivity=start_sens_map.get(start_sensitivity, types.StartSensitivity.START_SENSITIVITY_UNSPECIFIED),
+            end_of_speech_sensitivity=end_sens_map.get(end_sensitivity, types.EndSensitivity.END_SENSITIVITY_UNSPECIFIED),
+            silence_duration_ms=silence_duration,
+        )
+        
+        realtime_input_config = types.RealtimeInputConfig(
+            turn_coverage=turn_coverage_map.get(turn_coverage, 'TURN_INCLUDES_ALL_INPUT'),
+            automatic_activity_detection=automatic_activity_detection,
+        )
+        
+        # Build main config
+        config_kwargs = {
+            'response_modalities': [response_modality],
+            'speech_config': types.SpeechConfig(
+                voice_config=types.VoiceConfig(
+                    prebuilt_voice_config=types.PrebuiltVoiceConfig(voice_name=voice_name)
+                )
+            ),
+            'media_resolution': media_resolution,
+            'thinking_config': thinking_config,
+            'realtime_input_config': realtime_input_config,
+            'tools': tools,
+            'temperature': temperature,
+            'top_p': top_p,
+        }
+        
+        # Add optional configs
+        if system_instructions:
+            config_kwargs['system_instruction'] = system_instructions
+        
+        if input_transcription:
+            config_kwargs['input_audio_transcription'] = types.AudioTranscriptionConfig()
+        
+        if output_transcription:
+            config_kwargs['output_audio_transcription'] = types.AudioTranscriptionConfig()
+        
+        # v1alpha features
+        if affective_dialog:
+            config_kwargs['enable_affective_dialog'] = True
+        
+        if proactive_audio:
+            config_kwargs['proactivity'] = types.ProactivityConfig(proactive_audio=True)
+        
+        dynamic_config = types.LiveConnectConfig(**config_kwargs)
+        
+        try:
+            self.gemini_task = asyncio.create_task(self.run_gemini_session(dynamic_config))
+            self.is_connected_to_gemini = True
+            await self.send(text_data=json.dumps({
+                "type": "status",
+                "message": f"Connected using API {api_version}",
+                "features": {
+                    "affective_dialog": affective_dialog,
+                    "proactive_audio": proactive_audio,
+                    "thinking": thinking_enabled,
+                    "vad": vad_enabled,
+                }
+            }))
+        except Exception as e:
+            await self.send(text_data=json.dumps({"type": "error", "message": str(e)}))
+
+    async def run_gemini_session(self, config):
         try:
             async with (
-                client.aio.live.connect(model=MODEL, config=CONFIG) as session,
+                self.client.aio.live.connect(model=MODEL, config=config) as session,
                 asyncio.TaskGroup() as tg,
             ):
                 self.session = session
                 self.audio_in_queue = asyncio.Queue()
-                self.out_queue = asyncio.Queue(maxsize=10) # Increased maxsize for multiple inputs
+                self.out_queue = asyncio.Queue(maxsize=10)
 
-                # Start tasks
                 tg.create_task(self.send_realtime())
                 tg.create_task(self.receive_audio())
                 tg.create_task(self.play_audio())
 
                 if "audio" in self.modes:
                     tg.create_task(self.listen_audio())
-                
                 if "camera" in self.modes:
                     tg.create_task(self.get_frames())
-                
                 if "screen" in self.modes:
                     tg.create_task(self.get_screen())
 
-                # Keep the connection alive
                 while True:
                     await asyncio.sleep(1)
-
         except asyncio.CancelledError:
             pass
         except Exception as e:
-            await self.send(text_data=f"Error: {str(e)}")
+            await self.send(text_data=json.dumps({"type": "error", "message": f"Gemini Session Error: {str(e)}"}))
             traceback.print_exc()
 
     async def disconnect(self, close_code):
-        # Clean up resources
+        self.is_connected_to_gemini = False
+        if hasattr(self, 'gemini_task'):
+            self.gemini_task.cancel()
         if self.audio_stream:
             self.audio_stream.close()
-
-    async def receive(self, text_data):
-        # Handle text input from client
-        if text_data.lower() == "q":
-            await self.close()
-        else:
-            await self.session.send(input=text_data or ".", end_of_turn=True)
 
     def _get_frame(self, cap):
         # Read the frame

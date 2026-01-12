@@ -192,81 +192,240 @@
 {% block sidebar %}
 <div class="sidebar">
     <div class="sidebar-section">
-        <h3>System instructions</h3>
-        <p style="color: #666; font-size: 0.8rem;">Optional tone and style instructions for the model</p>
-    </div>
-
-    <div class="sidebar-section">
-        <h3>API Status</h3>
-        <div id="status" class="status disconnected">Disconnected</div>
-    </div>
-
-    <div class="sidebar-section">
-        <h3>Voice</h3>
-        <select>
-            <option>Aoede</option>
-            <option>Charon</option>
-            <option>Fenrir</option>
-            <option>Kore</option>
-            <option>Puck</option>
-        </select>
-    </div>
-
-    <div class="sidebar-section">
-        <h3>Media resolution</h3>
-        <select>
-            <option>66 tokens / image</option>
-            <option>Low</option>
-            <option>Medium</option>
-            <option>High</option>
-        </select>
-    </div>
-
-    <div class="sidebar-section">
-        <div class="sidebar-control">
-            <span>Turn coverage</span>
-            <label class="toggle-switch">
-                <input type="checkbox">
-                <span class="slider"></span>
-            </label>
+        <label style="display: flex; justify-content: space-between; align-items: center; cursor: pointer;" onclick="toggleSection('system-prompt')">
+            <h3>System instructions</h3>
+            <i class="fas fa-chevron-down" id="system-prompt-icon"></i>
+        </label>
+        <div id="system-prompt-content" style="margin-top: 1rem;">
+            <textarea id="systemInstructions" placeholder="Enter custom instructions for Gemini..." style="width: 100%; background: #222; border: 1px solid #444; color: white; border-radius: 4px; padding: 10px; height: 100px; font-size: 0.8rem; resize: none;"></textarea>
         </div>
     </div>
 
     <div class="sidebar-section">
-        <h3>Thinking</h3>
-        <div class="sidebar-control">
-            <span>Thinking mode</span>
-            <label class="toggle-switch">
-                <input type="checkbox" checked>
-                <span class="slider"></span>
-            </label>
+        <h3>Model Parameters</h3>
+        <div class="sidebar-item">
+            <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem;">
+                <span>Temperature</span>
+                <span id="tempValue">1.0</span>
+            </div>
+            <input type="range" id="param-temp" min="0" max="2" value="1.0" step="0.1" oninput="document.getElementById('tempValue').innerText = this.value">
         </div>
         <div class="sidebar-item">
             <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem;">
-                <span>Set thinking budget</span>
-                <span id="budgetValue">8000</span>
+                <span>Top P</span>
+                <span id="topPValue">0.95</span>
             </div>
-            <input type="range" min="0" max="16000" value="8000" step="1000" oninput="document.getElementById('budgetValue').innerText = this.value">
+            <input type="range" id="param-top-p" min="0" max="1" value="0.95" step="0.05" oninput="document.getElementById('topPValue').innerText = this.value">
         </div>
     </div>
 
     <div class="sidebar-section">
+        <h3>Response Mode</h3>
+        <div class="sidebar-item">
+            <label>Output Modality</label>
+            <select id="config-response-modality">
+                <option value="AUDIO">Audio (Speech)</option>
+                <option value="TEXT">Text Only</option>
+            </select>
+            <small style="color: #666; display: block; margin-top: 4px;">Note: Only one modality per session</small>
+        </div>
+    </div>
+
+    <div class="sidebar-section">
+        <h3>Voice & Audio</h3>
+        <div class="sidebar-item">
+            <label>Voice Model</label>
+            <select id="config-voice">
+                <option value="Aoede">Aoede (Default)</option>
+                <option value="Charon">Charon</option>
+                <option value="Fenrir">Fenrir</option>
+                <option value="Kore">Kore</option>
+                <option value="Puck">Puck</option>
+            </select>
+        </div>
+        <div class="sidebar-item">
+            <label>Media Resolution</label>
+            <select id="config-media-resolution">
+                <option value="low">Low (66 tokens/image)</option>
+                <option value="medium">Medium</option>
+                <option value="high">High</option>
+            </select>
+        </div>
+    </div>
+
+    <div class="sidebar-section">
+        <h3>Native Audio Features</h3>
         <div class="sidebar-control">
-            <span>Affective dialog</span>
+            <span>Affective Dialog</span>
             <label class="toggle-switch">
-                <input type="checkbox" checked>
+                <input type="checkbox" id="config-affective" onchange="handleFeatureCompatibility()">
+                <span class="slider"></span>
+            </label>
+        </div>
+        <small style="color: #555; display: block; margin-bottom: 1rem;">Adapts response style to input expression</small>
+        
+        <div class="sidebar-control">
+            <span>Proactive Audio</span>
+            <label class="toggle-switch">
+                <input type="checkbox" id="config-proactive" onchange="handleFeatureCompatibility()">
+                <span class="slider"></span>
+            </label>
+        </div>
+        <small style="color: #555; display: block; margin-bottom: 1rem;">Model decides when to respond</small>
+        
+        <div class="api-version-notice" id="api-version-notice" style="background: #332200; padding: 8px; border-radius: 4px; margin-top: 0.5rem; display: none;">
+            <i class="fas fa-info-circle" style="color: #ffc107;"></i>
+            <small style="color: #ffc107;"> Using v1alpha API for native features</small>
+        </div>
+    </div>
+
+    <div class="sidebar-section">
+        <h3>Transcription</h3>
+        <div class="sidebar-control">
+            <span>Input Transcription</span>
+            <label class="toggle-switch">
+                <input type="checkbox" id="config-input-transcription">
                 <span class="slider"></span>
             </label>
         </div>
         <div class="sidebar-control">
-            <span>Proactive audio</span>
+            <span>Output Transcription</span>
             <label class="toggle-switch">
-                <input type="checkbox">
+                <input type="checkbox" id="config-output-transcription">
                 <span class="slider"></span>
             </label>
         </div>
     </div>
+
+    <div class="sidebar-section">
+        <h3>Thinking Mode</h3>
+        <div class="sidebar-control">
+            <span>Enable Thinking</span>
+            <label class="toggle-switch">
+                <input type="checkbox" checked id="config-thinking" onchange="handleThinkingToggle()">
+                <span class="slider"></span>
+            </label>
+        </div>
+        <div id="thinking-options">
+            <div class="sidebar-item">
+                <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem;">
+                    <span>Thinking Budget</span>
+                    <span id="budgetValue">8000</span>
+                </div>
+                <input type="range" id="config-budget" min="0" max="16000" value="8000" step="1000" oninput="document.getElementById('budgetValue').innerText = this.value">
+            </div>
+            <div class="sidebar-control">
+                <span>Include Thoughts</span>
+                <label class="toggle-switch">
+                    <input type="checkbox" id="config-include-thoughts">
+                    <span class="slider"></span>
+                </label>
+            </div>
+        </div>
+    </div>
+
+    <div class="sidebar-section">
+        <h3>Voice Activity Detection</h3>
+        <div class="sidebar-control">
+            <span>Automatic VAD</span>
+            <label class="toggle-switch">
+                <input type="checkbox" checked id="config-vad" onchange="handleVadToggle()">
+                <span class="slider"></span>
+            </label>
+        </div>
+        <div id="vad-options">
+            <div class="sidebar-item">
+                <label>Start Sensitivity</label>
+                <select id="config-start-sensitivity">
+                    <option value="low">Low</option>
+                    <option value="medium" selected>Medium</option>
+                    <option value="high">High</option>
+                </select>
+            </div>
+            <div class="sidebar-item">
+                <label>End Sensitivity</label>
+                <select id="config-end-sensitivity">
+                    <option value="low">Low</option>
+                    <option value="medium" selected>Medium</option>
+                    <option value="high">High</option>
+                </select>
+            </div>
+            <div class="sidebar-item">
+                <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem;">
+                    <span>Silence Duration (ms)</span>
+                    <span id="silenceValue">500</span>
+                </div>
+                <input type="range" id="config-silence-duration" min="100" max="2000" value="500" step="100" oninput="document.getElementById('silenceValue').innerText = this.value">
+            </div>
+        </div>
+        <small style="color: #555; display: block;">Manual VAD requires sending activity signals</small>
+    </div>
+
+    <div class="sidebar-section">
+        <h3>Turn Coverage</h3>
+        <select id="config-turn-coverage">
+            <option value="all">Include All Input</option>
+            <option value="none">Include No Input</option>
+        </select>
+    </div>
+
+    <div class="sidebar-section">
+        <h3>Theme Customization</h3>
+        <div class="sidebar-item">
+            <label>Accent Color</label>
+            <div style="display: flex; gap: 8px; margin-top: 5px;">
+                <div class="color-swatch" style="background: #007bff;" onclick="setAccent('#007bff')"></div>
+                <div class="color-swatch" style="background: #8e44ad;" onclick="setAccent('#8e44ad')"></div>
+                <div class="color-swatch" style="background: #27ae60;" onclick="setAccent('#27ae60')"></div>
+                <div class="color-swatch" style="background: #e67e22;" onclick="setAccent('#e67e22')"></div>
+                <div class="color-swatch" style="background: #e74c3c;" onclick="setAccent('#e74c3c')"></div>
+                <input type="color" id="customColor" style="padding: 0; border: none; width: 20px; height: 20px; background: none; cursor: pointer;" onchange="setAccent(this.value)">
+            </div>
+        </div>
+        <div class="sidebar-control">
+            <span>Glassmorphism UI</span>
+            <label class="toggle-switch">
+                <input type="checkbox" id="config-glass" onchange="toggleGlass(this.checked)">
+                <span class="slider"></span>
+            </label>
+        </div>
+        <div class="sidebar-control">
+            <span>Show Transcript</span>
+            <label class="toggle-switch">
+                <input type="checkbox" onchange="document.getElementById('messages').style.display = this.checked ? 'block' : 'none'">
+                <span class="slider"></span>
+            </label>
+        </div>
+    </div>
+    
+    <div class="sidebar-section" style="border-bottom: none;">
+        <h3>API Status</h3>
+        <div id="status" class="status disconnected">Disconnected</div>
+        <div id="active-features" style="margin-top: 0.5rem; font-size: 0.75rem; color: #666;"></div>
+    </div>
 </div>
+
+<style>
+    .color-swatch {
+        width: 20px;
+        height: 20px;
+        border-radius: 50%;
+        cursor: pointer;
+        border: 2px solid transparent;
+    }
+    .color-swatch:hover { border-color: white; }
+    
+    .glass-ui .bottom-bar, .glass-ui .sidebar, .glass-ui .card {
+        background: rgba(20, 20, 20, 0.7) !important;
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
+    }
+    
+    .disabled-option {
+        opacity: 0.5;
+        pointer-events: none;
+    }
+</style>
 {% endblock %}
 
 {% block extra_js %}
@@ -281,8 +440,103 @@
     const modeToggles = document.querySelectorAll('.mode-toggle');
     const startBtn = document.getElementById('startBtn');
     const stopBtn = document.getElementById('stopBtn');
+    const activeFeaturesDiv = document.getElementById('active-features');
+
+    // Feature compatibility handlers
+    function handleFeatureCompatibility() {
+        const affective = document.getElementById('config-affective').checked;
+        const proactive = document.getElementById('config-proactive').checked;
+        const notice = document.getElementById('api-version-notice');
+        
+        if (affective || proactive) {
+            notice.style.display = 'block';
+        } else {
+            notice.style.display = 'none';
+        }
+        updateActiveFeatures();
+    }
+
+    function handleThinkingToggle() {
+        const thinking = document.getElementById('config-thinking').checked;
+        const thinkingOptions = document.getElementById('thinking-options');
+        thinkingOptions.style.display = thinking ? 'block' : 'none';
+        updateActiveFeatures();
+    }
+
+    function handleVadToggle() {
+        const vadEnabled = document.getElementById('config-vad').checked;
+        const vadOptions = document.getElementById('vad-options');
+        vadOptions.style.display = vadEnabled ? 'block' : 'none';
+        updateActiveFeatures();
+    }
+
+    function updateActiveFeatures() {
+        const features = [];
+        
+        // Response modality
+        const modality = document.getElementById('config-response-modality').value;
+        features.push(`Response: ${modality}`);
+        
+        // Voice
+        const voice = document.getElementById('config-voice').value;
+        if (voice !== 'Aoede') features.push(`Voice: ${voice}`);
+        
+        // Native audio features
+        if (document.getElementById('config-affective').checked) features.push('Affective');
+        if (document.getElementById('config-proactive').checked) features.push('Proactive');
+        
+        // Transcription
+        if (document.getElementById('config-input-transcription').checked) features.push('InTranscript');
+        if (document.getElementById('config-output-transcription').checked) features.push('OutTranscript');
+        
+        // Thinking
+        if (document.getElementById('config-thinking').checked) {
+            const budget = document.getElementById('config-budget').value;
+            features.push(`Thinking(${budget})`);
+        }
+        
+        // VAD
+        if (document.getElementById('config-vad').checked) features.push('AutoVAD');
+        
+        activeFeaturesDiv.innerHTML = features.length > 0 
+            ? `<strong>Active:</strong> ${features.join(', ')}`
+            : '';
+    }
+
+    function toggleSection(id) {
+        const content = document.getElementById(id + '-content');
+        const icon = document.getElementById(id + '-icon');
+        if (content.style.display === 'none') {
+            content.style.display = 'block';
+            icon.classList.replace('fa-chevron-right', 'fa-chevron-down');
+        } else {
+            content.style.display = 'none';
+            icon.classList.replace('fa-chevron-down', 'fa-chevron-right');
+        }
+    }
+
+    function setAccent(color) {
+        document.documentElement.style.setProperty('--primary-color', color);
+        document.documentElement.style.setProperty('--accent-glow', color + '33');
+    }
+
+    function toggleGlass(enabled) {
+        if (enabled) {
+            document.body.classList.add('glass-ui');
+        } else {
+            document.body.classList.remove('glass-ui');
+        }
+    }
 
     function addMessage(sender, text) {
+        const msgEl = document.createElement('div');
+        msgEl.style.padding = '0.5rem';
+        msgEl.style.marginBottom = '0.5rem';
+        msgEl.style.borderRadius = '8px';
+        msgEl.style.background = sender === 'You' ? 'rgba(0,123,255,0.2)' : 'rgba(255,255,255,0.1)';
+        msgEl.innerHTML = `<strong>${sender}:</strong> ${text}`;
+        messagesDiv.appendChild(msgEl);
+        messagesDiv.scrollTop = messagesDiv.scrollHeight;
         console.log(`${sender}: ${text}`);
     }
 
@@ -333,11 +587,63 @@
             statusDiv.style.color = '#28a745';
             startBtn.style.display = 'none';
             stopBtn.style.display = 'block';
-            addMessage('System', `Connected with: ${Array.from(activeModes).join(', ')}`);
+            
+            // Build comprehensive configuration from all sidebar options
+            const config = {
+                // Basic settings
+                voice: document.getElementById('config-voice').value,
+                system_instructions: document.getElementById('systemInstructions').value,
+                temperature: parseFloat(document.getElementById('param-temp').value),
+                top_p: parseFloat(document.getElementById('param-top-p').value),
+                
+                // Response modality
+                response_modality: document.getElementById('config-response-modality').value,
+                media_resolution: document.getElementById('config-media-resolution').value,
+                
+                // Native Audio Features (v1alpha)
+                affective_dialog: document.getElementById('config-affective').checked,
+                proactive_audio: document.getElementById('config-proactive').checked,
+                
+                // Transcription
+                input_transcription: document.getElementById('config-input-transcription').checked,
+                output_transcription: document.getElementById('config-output-transcription').checked,
+                
+                // Thinking Mode
+                thinking_enabled: document.getElementById('config-thinking').checked,
+                thinking_budget: parseInt(document.getElementById('config-budget').value),
+                include_thoughts: document.getElementById('config-include-thoughts').checked,
+                
+                // VAD Configuration
+                vad_enabled: document.getElementById('config-vad').checked,
+                start_sensitivity: document.getElementById('config-start-sensitivity').value,
+                end_sensitivity: document.getElementById('config-end-sensitivity').value,
+                silence_duration: parseInt(document.getElementById('config-silence-duration').value),
+                
+                // Turn Coverage
+                turn_coverage: document.getElementById('config-turn-coverage').value
+            };
+            
+            websocket.send(JSON.stringify({
+                type: 'setup',
+                config: config
+            }));
+            
+            // Show active features
+            updateActiveFeatures();
+            addMessage('System', 'Live session started with your configuration');
         };
 
         websocket.onmessage = function(event) {
-            addMessage('Gemini', event.data);
+            try {
+                const data = JSON.parse(event.data);
+                if (data.type === 'error') {
+                    addMessage('Error', data.message);
+                } else {
+                    addMessage('Gemini', event.data);
+                }
+            } catch (e) {
+                addMessage('Gemini', event.data);
+            }
         };
 
         websocket.onclose = function(event) {
@@ -379,7 +685,10 @@
 
     function sendMessage(message) {
         if (websocket && websocket.readyState === WebSocket.OPEN) {
-            websocket.send(message);
+            websocket.send(JSON.stringify({
+                type: 'text',
+                text: message
+            }));
             messageInput.value = '';
         }
     }
@@ -405,6 +714,19 @@
     // Handle page unload
     window.addEventListener('beforeunload', function() {
         disconnect();
+    });
+
+    // Initialize UI state
+    document.addEventListener('DOMContentLoaded', function() {
+        handleThinkingToggle();
+        handleVadToggle();
+        handleFeatureCompatibility();
+        updateActiveFeatures();
+        
+        // Add change listeners to all config inputs
+        document.querySelectorAll('.sidebar-control input, .sidebar-control select, .sidebar-item select').forEach(el => {
+            el.addEventListener('change', updateActiveFeatures);
+        });
     });
 </script>
 {% endblock %}
