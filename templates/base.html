@@ -1,140 +1,193 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="h-full">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}GoLiveWithMe{% endblock %}</title>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
-    <style id="theme-style">
-        :root {
-            --primary-color: #007bff;
-            --secondary-color: #6c757d;
-            --success-color: #28a745;
-            --danger-color: #dc3545;
-            --light-color: #f8f9fa;
-            --dark-color: #1a1a1a;
-            --bg-color: #000000;
-            --card-bg: #111111;
-            --text-color: #e0e0e0;
-            --border-color: #333;
-            --accent-glow: rgba(0, 123, 255, 0.2);
+    
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Tailwind Config for Custom Colors/Animations -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        dark: {
+                            900: '#0f172a', // Slate 900
+                            800: '#1e293b', // Slate 800
+                            700: '#334155', // Slate 700
+                        },
+                        brand: {
+                            500: '#3b82f6', // Blue
+                            600: '#2563eb', // Darker Blue
+                            accent: '#8b5cf6', // Violet
+                        }
+                    },
+                    animation: {
+                        'slide-in': 'slideIn 0.5s ease-out',
+                        'fade-in': 'fadeIn 0.5s ease-out',
+                    },
+                    keyframes: {
+                        slideIn: {
+                            '0%': { transform: 'translateX(100%)', opacity: '0' },
+                            '100%': { transform: 'translateX(0)', opacity: '1' },
+                        },
+                        fadeIn: {
+                            '0%': { opacity: '0' },
+                            '100%': { opacity: '1' },
+                        }
+                    }
+                }
+            }
         }
-        body {
-            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-            margin: 0;
-            padding: 0;
-            background-color: var(--bg-color);
-            color: var(--text-color);
-            height: 100vh;
-            display: flex;
-            flex-direction: column;
+    </script>
+
+    <style>
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
         }
-        nav {
-            background-color: #000;
-            color: white;
-            padding: 0.5rem 1rem;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            border-bottom: 1px solid var(--border-color);
+        ::-webkit-scrollbar-track {
+            background: #0f172a; 
         }
-        nav a {
-            color: #aaa;
-            text-decoration: none;
-            margin-left: 1rem;
-            font-size: 0.9rem;
-        }
-        nav a:hover {
-            color: white;
-        }
-        .main-wrapper {
-            flex: 1;
-            display: flex;
-            overflow: hidden;
-        }
-        .container {
-            flex: 1;
-            padding: 0;
-            position: relative;
-            display: flex;
-            flex-direction: column;
-        }
-        .messages {
-            list-style: none;
-            padding: 0;
-            position: fixed;
-            top: 60px;
-            right: 20px;
-            z-index: 1000;
-        }
-        .message {
-            padding: 0.8rem 1.2rem;
-            margin-bottom: 0.5rem;
+        ::-webkit-scrollbar-thumb {
+            background: #334155; 
             border-radius: 4px;
-            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
         }
-        .message.success { background-color: var(--success-color); color: white; }
-        .message.error { background-color: var(--danger-color); color: white; }
-        
-        .btn {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 8px;
-            padding: 0.4rem 1rem;
-            border-radius: 20px;
-            text-decoration: none;
-            cursor: pointer;
-            border: 1px solid #444;
-            font-size: 0.85rem;
-            background: #222;
-            color: white;
-            transition: background 0.2s;
-        }
-        .btn:hover {
-            background: #333;
-        }
-        .btn-active {
-            background: #444;
-            border-color: #666;
+        ::-webkit-scrollbar-thumb:hover {
+            background: #475569; 
         }
     </style>
     {% block extra_head %}{% endblock %}
 </head>
-<body>
-    <nav>
-        <div class="logo">
-            <a href="/"><strong>GoLiveWithMe</strong></a>
-        </div>
-        <div class="nav-links">
-            {% if user.is_authenticated %}
-                <span>Welcome, {{ user.username }}</span>
-                <a href="{% url 'liveAudio:live_audio' %}">Go Live</a>
-                <form action="{% url 'logout' %}" method="post" style="display: inline;">
-                    {% csrf_token %}
-                    <button type="submit" class="btn btn-danger" style="padding: 0.2rem 0.5rem; font-size: 0.8rem;">Logout</button>
-                </form>
-            {% else %}
-                <a href="{% url 'login' %}">Login</a>
-                <a href="{% url 'users:register' %}">Register</a>
-            {% endif %}
+<body class="bg-dark-900 text-slate-200 font-sans h-full flex flex-col antialiased selection:bg-brand-500 selection:text-white">
+
+    <!-- Navbar -->
+    <nav class="sticky top-0 z-50 w-full border-b border-white/10 bg-dark-900/80 backdrop-blur-md supports-[backdrop-filter]:bg-dark-900/60">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex h-16 items-center justify-between">
+                
+                <!-- Logo -->
+                <div class="flex-shrink-0">
+                    <a href="/" class="group flex items-center gap-2">
+                        <div class="h-8 w-8 rounded-lg bg-gradient-to-br from-brand-500 to-brand-accent flex items-center justify-center shadow-lg shadow-brand-500/20 group-hover:shadow-brand-500/40 transition-all duration-300">
+                            <i class="fa-solid fa-microphone-lines text-white text-sm"></i>
+                        </div>
+                        <span class="text-xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-white to-slate-400 group-hover:to-white transition-all">
+                            GoLiveWithMe
+                        </span>
+                    </a>
+                </div>
+
+                <!-- Navigation Links -->
+                <div class="hidden md:block">
+                    <div class="ml-10 flex items-center space-x-4">
+                        {% if user.is_authenticated %}
+                            <div class="flex items-center gap-4">
+                                <span class="text-slate-400 text-sm">
+                                    Welcome, <span class="text-white font-medium">{{ user.username }}</span>
+                                </span>
+                                
+                                <a href="{% url 'liveAudio:live_audio' %}" class="relative inline-flex items-center gap-2 px-4 py-2 rounded-full bg-gradient-to-r from-brand-600 to-brand-accent text-white text-sm font-medium shadow-lg shadow-brand-500/25 hover:shadow-brand-500/40 hover:-translate-y-0.5 transition-all duration-200 border border-white/10">
+                                    <span class="relative flex h-2 w-2">
+                                      <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-white opacity-75"></span>
+                                      <span class="relative inline-flex rounded-full h-2 w-2 bg-white"></span>
+                                    </span>
+                                    Go Live
+                                </a>
+
+                                <form action="{% url 'logout' %}" method="post" class="inline">
+                                    {% csrf_token %}
+                                    <button type="submit" class="px-3 py-2 text-sm font-medium text-slate-400 hover:text-red-400 transition-colors duration-200">
+                                        <i class="fa-solid fa-arrow-right-from-bracket mr-1"></i> Logout
+                                    </button>
+                                </form>
+                            </div>
+                        {% else %}
+                            <div class="flex items-center gap-3">
+                                <a href="{% url 'login' %}" class="text-slate-300 hover:text-white px-3 py-2 text-sm font-medium transition-colors">
+                                    Login
+                                </a>
+                                <a href="{% url 'users:register' %}" class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-sm font-medium border border-slate-700 transition-all hover:border-slate-600">
+                                    Register
+                                </a>
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <!-- Mobile Menu Button (Optional placeholder) -->
+                <div class="-mr-2 flex md:hidden">
+                    <button type="button" class="inline-flex items-center justify-center rounded-md p-2 text-slate-400 hover:bg-slate-800 hover:text-white focus:outline-none">
+                        <i class="fa-solid fa-bars text-xl"></i>
+                    </button>
+                </div>
+            </div>
         </div>
     </nav>
 
-    <div class="main-wrapper">
-        <div class="container">
-            {% if messages %}
-                <ul class="messages">
-                    {% for message in messages %}
-                        <li class="message {{ message.tags }}">{{ message }}</li>
-                    {% endfor %}
-                </ul>
-            {% endif %}
+    <!-- Main Layout Wrapper -->
+    <div class="flex flex-1 overflow-hidden relative">
+        
+        <!-- Toast Messages Container -->
+        {% if messages %}
+            <div class="fixed top-20 right-5 z-50 flex flex-col gap-3 w-full max-w-sm pointer-events-none">
+                {% for message in messages %}
+                    <div class="pointer-events-auto animate-slide-in transform transition-all duration-300 rounded-lg p-4 shadow-xl border border-white/10 backdrop-blur-md
+                        {% if 'success' in message.tags %} bg-emerald-500/10 border-emerald-500/20 text-emerald-200
+                        {% elif 'error' in message.tags %} bg-red-500/10 border-red-500/20 text-red-200
+                        {% else %} bg-slate-800/90 text-white {% endif %}">
+                        <div class="flex items-start gap-3">
+                            <div class="flex-shrink-0 pt-0.5">
+                                {% if 'success' in message.tags %} <i class="fa-solid fa-circle-check"></i>
+                                {% elif 'error' in message.tags %} <i class="fa-solid fa-circle-exclamation"></i>
+                                {% else %} <i class="fa-solid fa-info-circle"></i> {% endif %}
+                            </div>
+                            <div class="flex-1 text-sm font-medium">
+                                {{ message }}
+                            </div>
+                            <button onclick="this.parentElement.parentElement.remove()" class="text-white/40 hover:text-white transition-colors">
+                                <i class="fa-solid fa-xmark"></i>
+                            </button>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
 
-            {% block content %}{% endblock %}
-        </div>
+        <!-- Main Content Area -->
+        <main class="flex-1 overflow-y-auto relative w-full">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 h-full flex flex-col">
+                <!-- Content Block -->
+                <div class="flex-1">
+                    {% block content %}{% endblock %}
+                </div>
+            </div>
+        </main>
 
-        {% block sidebar %}{% endblock %}
+        <!-- Sidebar Block -->
+        {% block sidebar %}
+            <!-- Define your sidebar content inside the child template using this block.
+                 Example usage in child:
+                 <aside class="w-80 border-l border-white/10 bg-dark-900/50 hidden lg:block overflow-y-auto">
+                    ...content...
+                 </aside>
+            -->
+        {% endblock %}
+
     </div>
 
     {% block extra_js %}{% endblock %}

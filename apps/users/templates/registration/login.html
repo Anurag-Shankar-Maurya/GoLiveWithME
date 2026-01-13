@@ -3,34 +3,85 @@
 {% block title %}Login - GoLiveWithMe{% endblock %}
 
 {% block content %}
-<div style="display: flex; align-items: center; justify-content: center; height: 100%;">
-    <div style="background: #111; padding: 2rem; border-radius: 12px; border: 1px solid #333; width: 100%; max-width: 400px;">
-        <h2 style="margin-top: 0; margin-bottom: 1.5rem; text-align: center;">Login</h2>
-
-        {% if form.errors %}
-        <div class="message error" style="margin-bottom: 1rem; font-size: 0.85rem;">
-            <p>Your username and password didn't match.</p>
-        </div>
-        {% endif %}
-
-        <form method="post" action="{% url 'login' %}">
-            {% csrf_token %}
-            <div style="margin-bottom: 1rem;">
-                <label style="color: #888; font-size: 0.8rem; margin-bottom: 0.3rem; display: block;">Username</label>
-                <input type="text" name="username" required style="background: #000; border: 1px solid #333; color: white; width: 100%; padding: 0.6rem; border-radius: 6px;">
+<div class="flex flex-col justify-center items-center min-h-[calc(100vh-10rem)] w-full p-4">
+    
+    <!-- Login Card -->
+    <div class="w-full max-w-md relative group">
+        
+        <!-- Decorative Background Glow -->
+        <div class="absolute -inset-1 bg-gradient-to-r from-brand-500 to-brand-accent rounded-2xl blur opacity-25 group-hover:opacity-50 transition duration-1000 group-hover:duration-200"></div>
+        
+        <!-- Card Content -->
+        <div class="relative w-full bg-slate-900 ring-1 ring-white/10 rounded-xl shadow-2xl p-8 backdrop-blur-xl">
+            
+            <!-- Header -->
+            <div class="text-center mb-8">
+                <div class="mx-auto w-12 h-12 bg-gradient-to-br from-brand-500 to-brand-accent rounded-lg flex items-center justify-center mb-4 shadow-lg shadow-brand-500/20">
+                    <i class="fa-solid fa-right-to-bracket text-white text-xl"></i>
+                </div>
+                <h2 class="text-3xl font-bold text-white tracking-tight">Welcome Back</h2>
+                <p class="text-sm text-slate-400 mt-2">Sign in to continue streaming</p>
             </div>
-            <div style="margin-bottom: 1.5rem;">
-                <label style="color: #888; font-size: 0.8rem; margin-bottom: 0.3rem; display: block;">Password</label>
-                <input type="password" name="password" required style="background: #000; border: 1px solid #333; color: white; width: 100%; padding: 0.6rem; border-radius: 6px;">
-            </div>
-            <button type="submit" class="btn" style="width: 100%; background: var(--primary-color); border: none; padding: 0.7rem;">Login</button>
-            <input type="hidden" name="next" value="{{ next }}">
-        </form>
 
-        <div style="text-align: center; margin-top: 1.5rem; font-size: 0.85rem;">
-            <p style="color: #666;">Don't have an account? <a href="{% url 'users:register' %}" style="color: var(--primary-color); text-decoration: none;">Register here</a></p>
+            <!-- Error Messages -->
+            {% if form.errors %}
+            <div class="mb-6 p-4 rounded-lg bg-red-500/10 border border-red-500/20 flex items-start gap-3">
+                <i class="fa-solid fa-circle-exclamation text-red-400 mt-0.5"></i>
+                <div class="text-sm text-red-300">
+                    <p class="font-medium">Authentication Failed</p>
+                    <p class="opacity-80">Please check your username and password.</p>
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Form -->
+            <form method="post" action="{% url 'login' %}" class="space-y-6">
+                {% csrf_token %}
+                
+                <!-- Username Field -->
+                <div>
+                    <label for="id_username" class="block text-sm font-medium text-slate-300 mb-2">Username</label>
+                    <div class="relative">
+                        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                            <i class="fa-regular fa-user text-slate-500"></i>
+                        </div>
+                        <input type="text" name="username" id="id_username" required autofocus
+                            class="block w-full pl-10 pr-3 py-3 bg-slate-800 border border-slate-700 rounded-lg text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all duration-200 sm:text-sm"
+                            placeholder="Enter your username">
+                    </div>
+                </div>
+
+                <!-- Password Field -->
+                <div>
+                    <label for="id_password" class="block text-sm font-medium text-slate-300 mb-2">Password</label>
+                    <div class="relative">
+                        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                            <i class="fa-solid fa-lock text-slate-500"></i>
+                        </div>
+                        <input type="password" name="password" id="id_password" required
+                            class="block w-full pl-10 pr-3 py-3 bg-slate-800 border border-slate-700 rounded-lg text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all duration-200 sm:text-sm"
+                            placeholder="••••••••">
+                    </div>
+                </div>
+
+                <!-- Submit Button -->
+                <button type="submit" class="w-full flex justify-center py-3 px-4 border border-transparent rounded-lg shadow-sm text-sm font-semibold text-white bg-gradient-to-r from-brand-600 to-brand-accent hover:from-brand-500 hover:to-brand-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand-500 focus:ring-offset-slate-900 transition-all duration-200 shadow-brand-500/25 hover:shadow-brand-500/40">
+                    Sign In
+                </button>
+                
+                <input type="hidden" name="next" value="{{ next }}">
+            </form>
+
+            <!-- Footer -->
+            <div class="mt-8 pt-6 border-t border-slate-800 text-center">
+                <p class="text-sm text-slate-400">
+                    Don't have an account? 
+                    <a href="{% url 'users:register' %}" class="font-medium text-brand-500 hover:text-brand-400 transition-colors">
+                        Register here
+                    </a>
+                </p>
+            </div>
         </div>
     </div>
 </div>
 {% endblock %}
-

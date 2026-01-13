@@ -3,33 +3,89 @@
 {% block title %}Register - GoLiveWithMe{% endblock %}
 
 {% block content %}
-<div style="display: flex; align-items: center; justify-content: center; height: 100%;">
-    <div style="background: #111; padding: 2rem; border-radius: 12px; border: 1px solid #333; width: 100%; max-width: 400px;">
-        <h2 style="margin-top: 0; margin-bottom: 1.5rem; text-align: center;">Register</h2>
-
-        <form method="post">
-            {% csrf_token %}
-            {% for field in form %}
-                <div style="margin-bottom: 1rem;">
-                    <label style="color: #888; font-size: 0.8rem; margin-bottom: 0.3rem; display: block;">{{ field.label }}</label>
-                    <input type="{{ field.field.widget.input_type|default:'text' }}" name="{{ field.name }}" id="{{ field.id_for_label }}" style="background: #000; border: 1px solid #333; color: white; width: 100%; padding: 0.6rem; border-radius: 6px;">
-                    {% if field.errors %}
-                        <div class="message error" style="margin-top: 0.3rem; font-size: 0.75rem;">
-                            {{ field.errors }}
-                        </div>
-                    {% endif %}
-                    {% if field.help_text %}
-                        <small style="color: #555; display: block; filter: brightness(0.8);">{{ field.help_text|safe }}</small>
-                    {% endif %}
+<div class="flex flex-col justify-center items-center min-h-[calc(100vh-10rem)] w-full p-4">
+    
+    <!-- Register Card -->
+    <div class="w-full max-w-[500px] relative group">
+        
+        <!-- Decorative Background Glow -->
+        <div class="absolute -inset-1 bg-gradient-to-r from-brand-500 to-brand-accent rounded-2xl blur opacity-25 group-hover:opacity-50 transition duration-1000 group-hover:duration-200"></div>
+        
+        <!-- Card Content -->
+        <div class="relative w-full bg-slate-900 ring-1 ring-white/10 rounded-xl shadow-2xl p-8 backdrop-blur-xl">
+            
+            <!-- Header -->
+            <div class="text-center mb-8">
+                <div class="mx-auto w-12 h-12 bg-gradient-to-br from-brand-500 to-brand-accent rounded-lg flex items-center justify-center mb-4 shadow-lg shadow-brand-500/20">
+                    <i class="fa-solid fa-user-plus text-white text-xl"></i>
                 </div>
-            {% endfor %}
-            <button type="submit" class="btn" style="width: 100%; background: var(--primary-color); border: none; padding: 0.7rem;">Create Account</button>
-        </form>
+                <h2 class="text-3xl font-bold text-white tracking-tight">Create Account</h2>
+                <p class="text-sm text-slate-400 mt-2">Join the community and start streaming</p>
+            </div>
 
-        <div style="text-align: center; margin-top: 1.5rem; font-size: 0.85rem;">
-            <p style="color: #666;">Already have an account? <a href="{% url 'login' %}" style="color: var(--primary-color); text-decoration: none;">Login here</a></p>
+            <form method="post" class="space-y-5">
+                {% csrf_token %}
+                
+                <!-- Loop through form fields -->
+                {% for field in form %}
+                    <div>
+                        <!-- Label -->
+                        <label for="{{ field.id_for_label }}" class="block text-sm font-medium text-slate-300 mb-1.5 ml-1">
+                            {{ field.label }}
+                        </label>
+                        
+                        <!-- Input Field -->
+                        <div class="relative">
+                            <input 
+                                type="{{ field.field.widget.input_type|default:'text' }}" 
+                                name="{{ field.name }}" 
+                                id="{{ field.id_for_label }}" 
+                                value="{{ field.value|default:'' }}"
+                                {% if field.field.required %}required{% endif %}
+                                class="block w-full px-4 py-3 bg-slate-800 border {% if field.errors %}border-red-500/50 focus:border-red-500{% else %}border-slate-700 focus:border-transparent{% endif %} rounded-lg text-white placeholder-slate-500 focus:outline-none focus:ring-2 {% if field.errors %}focus:ring-red-500/50{% else %}focus:ring-brand-500{% endif %} transition-all duration-200 sm:text-sm"
+                            >
+                        </div>
+
+                        <!-- Field Errors -->
+                        {% if field.errors %}
+                            <div class="mt-2 text-sm text-red-400 flex items-start gap-2 animate-fade-in">
+                                <i class="fa-solid fa-circle-exclamation mt-1 text-xs"></i>
+                                <div>{{ field.errors|striptags }}</div>
+                            </div>
+                        {% endif %}
+
+                        <!-- Help Text -->
+                        {% if field.help_text %}
+                            <p class="mt-1.5 text-xs text-slate-500 ml-1 leading-relaxed">
+                                {{ field.help_text|safe }}
+                            </p>
+                        {% endif %}
+                    </div>
+                {% endfor %}
+
+                <!-- Non-field Errors (Global Form Errors) -->
+                {% if form.non_field_errors %}
+                    <div class="p-4 rounded-lg bg-red-500/10 border border-red-500/20 text-red-300 text-sm">
+                        {{ form.non_field_errors }}
+                    </div>
+                {% endif %}
+
+                <!-- Submit Button -->
+                <button type="submit" class="w-full flex justify-center py-3.5 px-4 border border-transparent rounded-lg shadow-sm text-sm font-semibold text-white bg-gradient-to-r from-brand-600 to-brand-accent hover:from-brand-500 hover:to-brand-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand-500 focus:ring-offset-slate-900 transition-all duration-200 shadow-brand-500/25 hover:shadow-brand-500/40 mt-6">
+                    Create Account
+                </button>
+            </form>
+
+            <!-- Footer -->
+            <div class="mt-8 pt-6 border-t border-slate-800 text-center">
+                <p class="text-sm text-slate-400">
+                    Already have an account? 
+                    <a href="{% url 'login' %}" class="font-medium text-brand-500 hover:text-brand-400 transition-colors">
+                        Login here
+                    </a>
+                </p>
+            </div>
         </div>
     </div>
 </div>
 {% endblock %}
-
