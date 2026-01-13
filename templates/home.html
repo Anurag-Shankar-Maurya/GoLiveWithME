@@ -13,7 +13,7 @@
                 <a href="{% url 'users:register' %}" class="btn" style="background: var(--primary-color); border: none;">Join Now</a>
                 <a href="{% url 'login' %}" class="btn">Login</a>
             {% else %}
-                <a href="{% url 'liveAudio:live_audio' mode='camera' %}" class="btn" style="background: var(--primary-color); border: none;">Start a Live Session</a>
+                <a href="{% url 'liveAudio:live_audio' %}" class="btn" style="background: var(--primary-color); border: none;">Start a Live Session</a>
             {% endif %}
         </div>
     </div>

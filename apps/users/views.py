@@ -14,7 +14,7 @@ def register_view(request):
             user = form.save()
             login(request, user)
             messages.success(request, 'Registration successful!')
-            return redirect('liveAudio:live_audio', mode='camera')
+            return redirect('liveAudio:live_audio')
     else:
         form = UserCreationForm()
     return render(request, 'registration/register.html', {'form': form})

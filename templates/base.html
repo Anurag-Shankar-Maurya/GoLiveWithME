@@ -109,7 +109,7 @@
         <div class="nav-links">
             {% if user.is_authenticated %}
                 <span>Welcome, {{ user.username }}</span>
-                <a href="{% url 'liveAudio:live_audio' mode='camera' %}">Go Live</a>
+                <a href="{% url 'liveAudio:live_audio' %}">Go Live</a>
                 <form action="{% url 'logout' %}" method="post" style="display: inline;">
                     {% csrf_token %}
                     <button type="submit" class="btn btn-danger" style="padding: 0.2rem 0.5rem; font-size: 0.8rem;">Logout</button>
