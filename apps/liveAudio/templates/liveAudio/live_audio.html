@@ -1,15 +1,15 @@
 {% load static %}
 <!DOCTYPE html>
-<html lang="en" class="h-full antialiased selection:bg-indigo-500 selection:text-white">
+<html lang="en" class="h-full antialiased">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>GoLiveWithMe - Gemini Live Interface</title>
+    <title>GoLiveWithMe - Gemini Live</title>
     
-    <!-- Fonts -->
+    <!-- Google Fonts: Roboto (Google Standard) -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&family=Roboto+Mono:wght@400;500&display=swap" rel="stylesheet">
     
     <!-- Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
@@ -22,24 +22,31 @@
             theme: {
                 extend: {
                     fontFamily: {
-                        sans: ['Inter', 'sans-serif'],
-                        mono: ['JetBrains Mono', 'monospace'],
+                        sans: ['Roboto', 'sans-serif'],
+                        mono: ['Roboto Mono', 'monospace'],
                     },
                     colors: {
-                        dark: {
-                            950: '#020617', // Deepest Slate
-                            900: '#0f172a', // Slate 900
-                            800: '#1e293b', // Slate 800
-                            700: '#334155', // Slate 700
+                        surface: {
+                            DEFAULT: '#131314', // Main Background
+                            container: '#1E1F20', // Sidebar/Cards
+                            elevated: '#2D2E31', // Dropdowns/Inputs
                         },
-                        brand: {
-                            500: '#6366f1', // Indigo
-                            600: '#4f46e5',
-                            accent: '#8b5cf6', // Violet
+                        border: {
+                            DEFAULT: '#444746',
+                        },
+                        primary: {
+                            DEFAULT: '#A8C7FA', // Google Blue Light (Text/Icons)
+                            action: '#0B57D0',  // Google Blue Button
+                            hover: '#0842A0',
+                        },
+                        text: {
+                            main: '#E3E3E3',
+                            muted: '#C4C7C5',
+                            dim: '#8E918F',
                         }
                     },
                     animation: {
-                        'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                        'pulse-slow': 'pulse 3s infinite',
                     }
                 }
             }
@@ -47,139 +54,145 @@
     </script>
 
     <style>
-        /* Custom Scrollbar */
+        /* Material Design Scrollbar */
         ::-webkit-scrollbar {
-            width: 6px;
-            height: 6px;
+            width: 8px;
+            height: 8px;
         }
         ::-webkit-scrollbar-track {
-            background: #0f172a;
+            background: #1E1F20; 
         }
         ::-webkit-scrollbar-thumb {
-            background: #334155;
-            border-radius: 3px;
+            background: #444746; 
+            border-radius: 4px;
         }
         ::-webkit-scrollbar-thumb:hover {
-            background: #475569;
+            background: #5E5E5E; 
         }
 
-        /* Range Slider Styling */
+        /* Material Range Slider */
         input[type=range] {
             -webkit-appearance: none;
             background: transparent;
         }
-        input[type=range]:focus {
-            outline: none;
-        }
         input[type=range]::-webkit-slider-thumb {
             -webkit-appearance: none;
-            height: 14px;
-            width: 14px;
+            height: 16px;
+            width: 16px;
             border-radius: 50%;
-            background: #6366f1;
+            background: #A8C7FA;
             cursor: pointer;
-            margin-top: -5px;
-            box-shadow: 0 0 10px rgba(99, 102, 241, 0.5);
+            margin-top: -6px;
             transition: transform 0.1s;
-        }
-        input[type=range]::-webkit-slider-thumb:hover {
-            transform: scale(1.2);
         }
         input[type=range]::-webkit-slider-runnable-track {
             width: 100%;
             height: 4px;
-            background: #334155;
+            background: #444746;
             border-radius: 2px;
         }
-
-        /* Toggle Switch Animation */
-        .toggle-checkbox:checked {
-            right: 0;
-            border-color: #6366f1;
-        }
-        .toggle-checkbox:checked + .toggle-label {
-            background-color: #6366f1;
-        }
-        
-        /* Glass Panel Utilities */
-        .glass-panel {
-            background: rgba(15, 23, 42, 0.6);
-            backdrop-filter: blur(12px);
-            -webkit-backdrop-filter: blur(12px);
-            border: 1px solid rgba(255, 255, 255, 0.08);
+        input[type=range]:focus::-webkit-slider-thumb {
+            box-shadow: 0 0 0 8px rgba(168, 199, 250, 0.1);
         }
 
-        /* Pulse Ring Animation */
-        @keyframes pulse-ring {
-            0% { transform: scale(0.8); opacity: 0.5; box-shadow: 0 0 0 0 rgba(99, 102, 241, 0.7); }
-            100% { transform: scale(1.3); opacity: 0; box-shadow: 0 0 0 20px rgba(99, 102, 241, 0); }
+        /* Custom Toggle Logic */
+        .md3-switch {
+            position: relative;
+            width: 40px;
+            height: 20px;
         }
-        .recording-pulse {
-            animation: pulse-ring 2s cubic-bezier(0, 0, 0.2, 1) infinite;
+        .md3-switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background-color: #444746;
+            transition: .3s;
+            border-radius: 20px;
+            border: 2px solid #8E918F;
+        }
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 10px;
+            width: 10px;
+            left: 3px;
+            bottom: 3px;
+            background-color: #8E918F;
+            transition: .3s;
+            border-radius: 50%;
+        }
+        input:checked + .slider {
+            background-color: #0B57D0;
+            border-color: #0B57D0;
+        }
+        input:checked + .slider:before {
+            transform: translateX(20px);
+            background-color: white;
+            height: 14px;
+            width: 14px;
+            bottom: 1px;
+            left: 1px;
         }
 
-        /* Hide details marker */
         details > summary {
             list-style: none;
         }
         details > summary::-webkit-details-marker {
             display: none;
         }
-        
-        /* Fade Mask for Chat */
-        .mask-image-b {
-            mask-image: linear-gradient(to bottom, transparent, black 10%, black 90%, transparent);
-            -webkit-mask-image: linear-gradient(to bottom, transparent, black 10%, black 90%, transparent);
+
+        .mask-gradient {
+            mask-image: linear-gradient(to bottom, transparent, black 5%, black 95%, transparent);
+            -webkit-mask-image: linear-gradient(to bottom, transparent, black 5%, black 95%, transparent);
         }
     </style>
 </head>
-<body class="bg-dark-950 text-slate-300 h-screen w-screen overflow-hidden flex font-sans">
+<body class="bg-surface text-text-main h-screen w-screen overflow-hidden flex font-sans selection:bg-primary-action selection:text-white">
 
-    <!-- SIDEBAR: Configuration -->
-    <aside class="w-80 h-full flex flex-col border-r border-white/5 bg-dark-900/50 backdrop-blur-xl z-30 shadow-2xl">
+    <!-- LEFT SIDEBAR: Run Settings -->
+    <aside class="w-80 h-full flex flex-col border-r border-border bg-surface-container z-30">
         <!-- Sidebar Header -->
-        <div class="h-16 px-5 border-b border-white/5 flex items-center justify-between flex-shrink-0 bg-dark-900/50">
-            <div class="flex items-center gap-2">
-                <i class="fa-solid fa-sliders text-brand-500"></i>
-                <h2 class="text-sm font-bold tracking-wide text-white">Configuration</h2>
-            </div>
-            <div id="status" class="text-[10px] font-mono px-2 py-1 rounded-full bg-slate-800 text-slate-400 border border-white/5 uppercase tracking-wider">Offline</div>
+        <div class="h-14 px-4 border-b border-border flex items-center justify-between flex-shrink-0">
+            <h2 class="text-sm font-medium text-text-main">Run settings</h2>
+            <div id="status" class="text-[10px] font-medium px-2 py-0.5 rounded text-text-dim border border-border">OFFLINE</div>
         </div>
 
         <!-- Sidebar Content -->
-        <div class="flex-1 overflow-y-auto p-4 space-y-3 custom-scrollbar">
+        <div class="flex-1 overflow-y-auto p-0 custom-scrollbar">
             
             <!-- System Prompt -->
-            <details class="group bg-dark-800/40 rounded-xl border border-white/5 overflow-hidden transition-all duration-300 open:bg-dark-800/60" open>
-                <summary class="flex items-center justify-between p-3.5 cursor-pointer hover:bg-white/5 transition-colors select-none">
-                    <span class="text-xs font-semibold text-slate-200 uppercase tracking-wide">System Instructions</span>
-                    <i class="fas fa-chevron-down text-[10px] text-slate-500 transition-transform group-open:rotate-180"></i>
-                </summary>
-                <div class="p-3 pt-0">
-                    <textarea id="systemInstructions" class="w-full bg-dark-950 border border-white/10 rounded-lg p-3 text-xs text-slate-300 focus:border-brand-500 focus:ring-1 focus:ring-brand-500 outline-none resize-none h-28 placeholder-slate-600 font-mono leading-relaxed" placeholder="You are a helpful AI assistant..."></textarea>
-                </div>
-            </details>
+            <div class="p-4 border-b border-border">
+                 <div class="flex items-center justify-between mb-2">
+                    <label class="text-xs font-medium text-text-muted">System Instructions</label>
+                 </div>
+                 <textarea id="systemInstructions" class="w-full bg-surface-elevated border border-border rounded-md p-3 text-sm text-text-main focus:border-primary focus:ring-1 focus:ring-primary outline-none resize-none h-32 placeholder-text-dim font-mono leading-relaxed" placeholder="Enter system instructions..."></textarea>
+            </div>
 
             <!-- Model Parameters -->
-            <details class="group bg-dark-800/40 rounded-xl border border-white/5 overflow-hidden transition-all duration-300 open:bg-dark-800/60">
-                <summary class="flex items-center justify-between p-3.5 cursor-pointer hover:bg-white/5 transition-colors select-none">
-                    <span class="text-xs font-semibold text-slate-200 uppercase tracking-wide">Model Parameters</span>
-                    <i class="fas fa-chevron-down text-[10px] text-slate-500 transition-transform group-open:rotate-180"></i>
+            <details class="group border-b border-border" open>
+                <summary class="flex items-center justify-between px-4 py-3 cursor-pointer hover:bg-surface-elevated transition-colors select-none">
+                    <span class="text-xs font-bold text-text-muted uppercase tracking-wide">Model Parameters</span>
+                    <i class="fas fa-chevron-down text-[10px] text-text-dim transition-transform group-open:rotate-180"></i>
                 </summary>
-                <div class="p-4 pt-0 space-y-5">
+                <div class="px-4 pb-4 space-y-5">
                     <!-- Temperature -->
                     <div>
                         <div class="flex justify-between text-xs mb-2">
-                            <span class="text-slate-400">Temperature</span>
-                            <span id="tempValue" class="text-brand-500 font-mono bg-brand-500/10 px-1.5 rounded">1.0</span>
+                            <span class="text-text-main">Temperature</span>
+                            <span id="tempValue" class="text-text-main font-mono">0.7</span>
                         </div>
-                        <input type="range" id="param-temp" min="0" max="2" value="1.0" step="0.1" class="w-full">
+                        <input type="range" id="param-temp" min="0" max="2" value="0.7" step="0.1" class="w-full">
                     </div>
                     <!-- Top P -->
                     <div>
                         <div class="flex justify-between text-xs mb-2">
-                            <span class="text-slate-400">Top P</span>
-                            <span id="topPValue" class="text-brand-500 font-mono bg-brand-500/10 px-1.5 rounded">0.95</span>
+                            <span class="text-text-main">Top P</span>
+                            <span id="topPValue" class="text-text-main font-mono">0.95</span>
                         </div>
                         <input type="range" id="param-top-p" min="0" max="1" value="0.95" step="0.05" class="w-full">
                     </div>
@@ -187,308 +200,289 @@
             </details>
 
             <!-- Voice & Audio -->
-            <details class="group bg-dark-800/40 rounded-xl border border-white/5 overflow-hidden transition-all duration-300 open:bg-dark-800/60">
-                <summary class="flex items-center justify-between p-3.5 cursor-pointer hover:bg-white/5 transition-colors select-none">
-                    <span class="text-xs font-semibold text-slate-200 uppercase tracking-wide">Voice & Audio</span>
-                    <i class="fas fa-chevron-down text-[10px] text-slate-500 transition-transform group-open:rotate-180"></i>
+            <details class="group border-b border-border">
+                <summary class="flex items-center justify-between px-4 py-3 cursor-pointer hover:bg-surface-elevated transition-colors select-none">
+                    <span class="text-xs font-bold text-text-muted uppercase tracking-wide">Voice & Audio</span>
+                    <i class="fas fa-chevron-down text-[10px] text-text-dim transition-transform group-open:rotate-180"></i>
                 </summary>
-                <div class="p-4 pt-0 space-y-4">
+                <div class="px-4 pb-4 space-y-4">
                     <div>
-                        <label class="block text-[10px] uppercase text-slate-500 font-semibold mb-1.5">Voice Model</label>
+                        <label class="block text-xs text-text-dim mb-1">Voice</label>
                         <div class="relative">
-                            <select id="config-voice" class="w-full bg-dark-950 border border-white/10 rounded-lg px-3 py-2 text-xs text-white focus:border-brand-500 outline-none appearance-none">
+                            <select id="config-voice" class="w-full bg-surface-elevated border border-border rounded-md px-3 py-2 text-xs text-text-main focus:border-primary outline-none appearance-none">
                                 <option value="Aoede">Aoede (Deep, Confident)</option>
                                 <option value="Charon">Charon (Deep, Calm)</option>
                                 <option value="Fenrir">Fenrir (Deep, Authoritative)</option>
                                 <option value="Kore">Kore (Soft, Soothing)</option>
                                 <option value="Puck">Puck (Energetic, Playful)</option>
                             </select>
-                            <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-slate-400">
-                                <i class="fas fa-chevron-down text-[10px]"></i>
+                            <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-text-dim">
+                                <i class="fas fa-caret-down"></i>
                             </div>
                         </div>
                     </div>
                     <div>
-                        <label class="block text-[10px] uppercase text-slate-500 font-semibold mb-1.5">Response Modality</label>
+                        <label class="block text-xs text-text-dim mb-1">Response Modality</label>
                         <div class="relative">
-                            <select id="config-response-modality" class="w-full bg-dark-950 border border-white/10 rounded-lg px-3 py-2 text-xs text-white focus:border-brand-500 outline-none appearance-none">
-                                <option value="AUDIO">Audio (Speech)</option>
+                            <select id="config-response-modality" class="w-full bg-surface-elevated border border-border rounded-md px-3 py-2 text-xs text-text-main focus:border-primary outline-none appearance-none">
+                                <option value="AUDIO" selected>Audio (Speech)</option>
                                 <option value="TEXT">Text Only</option>
                             </select>
-                            <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-slate-400">
-                                <i class="fas fa-chevron-down text-[10px]"></i>
-                            </div>
+                            <i class="fas fa-caret-down text-text-dim absolute right-2 top-2.5 pointer-events-none text-xs"></i>
                         </div>
                     </div>
                     <div>
-                        <label class="block text-[10px] uppercase text-slate-500 font-semibold mb-1.5">Resolution</label>
+                        <label class="block text-xs text-text-dim mb-1">Resolution</label>
                         <div class="relative">
-                            <select id="config-media-resolution" class="w-full bg-dark-950 border border-white/10 rounded-lg px-3 py-2 text-xs text-white focus:border-brand-500 outline-none appearance-none">
-                                <option value="low">Low (Faster)</option>
+                            <select id="config-media-resolution" class="w-full bg-surface-elevated border border-border rounded-md px-3 py-2 text-xs text-text-main focus:border-primary outline-none appearance-none">
+                                <option value="low" selected>Low (Faster)</option>
                                 <option value="medium">Medium</option>
                                 <option value="high">High</option>
                             </select>
-                            <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-slate-400">
-                                <i class="fas fa-chevron-down text-[10px]"></i>
-                            </div>
+                            <i class="fas fa-caret-down text-text-dim absolute right-2 top-2.5 pointer-events-none text-xs"></i>
                         </div>
                     </div>
                 </div>
             </details>
 
             <!-- Native Features -->
-            <details class="group bg-dark-800/40 rounded-xl border border-white/5 overflow-hidden transition-all duration-300 open:bg-dark-800/60">
-                <summary class="flex items-center justify-between p-3.5 cursor-pointer hover:bg-white/5 transition-colors select-none">
-                    <div class="flex items-center gap-2">
-                        <span class="text-xs font-semibold text-slate-200 uppercase tracking-wide">Native Features</span>
-                        <span class="text-[9px] bg-amber-500/10 text-amber-500 px-1.5 py-0.5 rounded border border-amber-500/20 font-mono">BETA</span>
-                    </div>
-                    <i class="fas fa-chevron-down text-[10px] text-slate-500 transition-transform group-open:rotate-180"></i>
+            <details class="group border-b border-border">
+                <summary class="flex items-center justify-between px-4 py-3 cursor-pointer hover:bg-surface-elevated transition-colors select-none">
+                    <span class="text-xs font-bold text-text-muted uppercase tracking-wide">Native Features (Beta)</span>
+                    <i class="fas fa-chevron-down text-[10px] text-text-dim transition-transform group-open:rotate-180"></i>
                 </summary>
-                <div class="p-4 pt-0 space-y-4">
-                    <div id="api-version-notice" class="hidden text-[10px] text-amber-400 bg-amber-950/30 p-2.5 rounded-lg border border-amber-500/20 flex items-start gap-2">
-                        <i class="fas fa-exclamation-triangle mt-0.5"></i>
+                <div class="px-4 pb-4 space-y-4">
+                    <div id="api-version-notice" class="hidden text-[10px] text-primary bg-primary-action/10 p-2 rounded border border-primary/20 flex items-start gap-2">
+                        <i class="fas fa-info-circle mt-0.5"></i>
                         <span>Requires v1alpha API</span>
                     </div>
                     
                     <div class="flex items-center justify-between">
-                        <span class="text-xs text-slate-300">Affective Dialog</span>
-                        <div class="relative inline-block w-9 h-5 mr-1 align-middle select-none">
-                            <input type="checkbox" id="config-affective" class="toggle-checkbox absolute block w-3 h-3 m-1 rounded-full bg-white appearance-none cursor-pointer native-feature-toggle transition-all duration-200" onchange="handleFeatureCompatibility()"/>
-                            <label for="config-affective" class="toggle-label block overflow-hidden h-5 rounded-full bg-slate-700 cursor-pointer border border-white/5"></label>
-                        </div>
+                        <span class="text-xs text-text-main">Affective Dialog</span>
+                        <label class="md3-switch">
+                            <input type="checkbox" id="config-affective" class="native-feature-toggle" onchange="handleFeatureCompatibility()">
+                            <span class="slider"></span>
+                        </label>
                     </div>
-                    <p id="affective-warning" class="text-[10px] text-orange-400 hidden pl-1">Requires AUDIO mode</p>
+                    <p id="affective-warning" class="text-[10px] text-orange-400 hidden">Requires AUDIO mode</p>
 
                     <div class="flex items-center justify-between">
-                        <span class="text-xs text-slate-300">Proactive Audio</span>
-                        <div class="relative inline-block w-9 h-5 mr-1 align-middle select-none">
-                            <input type="checkbox" id="config-proactive" class="toggle-checkbox absolute block w-3 h-3 m-1 rounded-full bg-white appearance-none cursor-pointer native-feature-toggle transition-all duration-200" onchange="handleFeatureCompatibility()"/>
-                            <label for="config-proactive" class="toggle-label block overflow-hidden h-5 rounded-full bg-slate-700 cursor-pointer border border-white/5"></label>
-                        </div>
+                        <span class="text-xs text-text-main">Proactive Audio</span>
+                        <label class="md3-switch">
+                            <input type="checkbox" id="config-proactive" class="native-feature-toggle" onchange="handleFeatureCompatibility()">
+                            <span class="slider"></span>
+                        </label>
                     </div>
                 </div>
             </details>
 
             <!-- Thinking Mode -->
-            <details class="group bg-dark-800/40 rounded-xl border border-white/5 overflow-hidden transition-all duration-300 open:bg-dark-800/60">
-                <summary class="flex items-center justify-between p-3.5 cursor-pointer hover:bg-white/5 transition-colors select-none">
-                    <span class="text-xs font-semibold text-slate-200 uppercase tracking-wide">Thinking Mode</span>
-                    <i class="fas fa-chevron-down text-[10px] text-slate-500 transition-transform group-open:rotate-180"></i>
+            <details class="group border-b border-border">
+                <summary class="flex items-center justify-between px-4 py-3 cursor-pointer hover:bg-surface-elevated transition-colors select-none">
+                    <span class="text-xs font-bold text-text-muted uppercase tracking-wide">Thinking Mode</span>
+                    <i class="fas fa-chevron-down text-[10px] text-text-dim transition-transform group-open:rotate-180"></i>
                 </summary>
-                <div class="p-4 pt-0 space-y-4">
+                <div class="px-4 pb-4 space-y-4">
                     <div class="flex items-center justify-between">
-                        <span class="text-xs text-slate-300">Enable Thinking</span>
-                        <div class="relative inline-block w-9 h-5 mr-1 align-middle select-none">
-                            <input type="checkbox" checked id="config-thinking" onchange="handleThinkingToggle()" class="toggle-checkbox absolute block w-3 h-3 m-1 rounded-full bg-white appearance-none cursor-pointer transition-all duration-200"/>
-                            <label for="config-thinking" class="toggle-label block overflow-hidden h-5 rounded-full bg-slate-700 cursor-pointer border border-white/5"></label>
-                        </div>
+                        <span class="text-xs text-text-main">Enable Thinking</span>
+                        <label class="md3-switch">
+                            <input type="checkbox" id="config-thinking" onchange="handleThinkingToggle()">
+                            <span class="slider"></span>
+                        </label>
                     </div>
 
-                    <div id="thinking-options" class="space-y-4 pt-3 border-t border-white/5">
+                    <div id="thinking-options" class="space-y-4 pt-3 border-t border-border hidden">
                         <div>
                             <div class="flex justify-between text-xs mb-2">
-                                <span class="text-slate-400">Budget (Tokens)</span>
-                                <span id="budgetValue" class="text-brand-500 font-mono bg-brand-500/10 px-1.5 rounded">8000</span>
+                                <span class="text-text-main">Budget (Tokens)</span>
+                                <span id="budgetValue" class="text-text-main font-mono">8000</span>
                             </div>
                             <input type="range" id="config-budget" min="0" max="16000" value="8000" step="1000" class="w-full">
                         </div>
                         <div class="flex items-center justify-between">
-                            <span class="text-xs text-slate-300">Show Thoughts</span>
-                            <div class="relative inline-block w-9 h-5 mr-1 align-middle select-none">
-                                <input type="checkbox" id="config-include-thoughts" class="toggle-checkbox absolute block w-3 h-3 m-1 rounded-full bg-white appearance-none cursor-pointer transition-all duration-200"/>
-                                <label for="config-include-thoughts" class="toggle-label block overflow-hidden h-5 rounded-full bg-slate-700 cursor-pointer border border-white/5"></label>
-                            </div>
+                            <span class="text-xs text-text-main">Show Thoughts</span>
+                            <label class="md3-switch">
+                                <input type="checkbox" id="config-include-thoughts">
+                                <span class="slider"></span>
+                            </label>
                         </div>
                     </div>
                 </div>
             </details>
 
             <!-- VAD -->
-            <details class="group bg-dark-800/40 rounded-xl border border-white/5 overflow-hidden transition-all duration-300 open:bg-dark-800/60">
-                <summary class="flex items-center justify-between p-3.5 cursor-pointer hover:bg-white/5 transition-colors select-none">
-                    <span class="text-xs font-semibold text-slate-200 uppercase tracking-wide">Voice Detection (VAD)</span>
-                    <i class="fas fa-chevron-down text-[10px] text-slate-500 transition-transform group-open:rotate-180"></i>
+            <details class="group border-b border-border">
+                <summary class="flex items-center justify-between px-4 py-3 cursor-pointer hover:bg-surface-elevated transition-colors select-none">
+                    <span class="text-xs font-bold text-text-muted uppercase tracking-wide">Voice Detection</span>
+                    <i class="fas fa-chevron-down text-[10px] text-text-dim transition-transform group-open:rotate-180"></i>
                 </summary>
-                <div class="p-4 pt-0 space-y-4">
+                <div class="px-4 pb-4 space-y-4">
                     <div class="flex items-center justify-between">
-                        <span class="text-xs text-slate-300">Automatic VAD</span>
-                        <div class="relative inline-block w-9 h-5 mr-1 align-middle select-none">
-                            <input type="checkbox" checked id="config-vad" onchange="handleVadToggle()" class="toggle-checkbox absolute block w-3 h-3 m-1 rounded-full bg-white appearance-none cursor-pointer transition-all duration-200"/>
-                            <label for="config-vad" class="toggle-label block overflow-hidden h-5 rounded-full bg-slate-700 cursor-pointer border border-white/5"></label>
-                        </div>
+                        <span class="text-xs text-text-main">Automatic VAD</span>
+                        <label class="md3-switch">
+                            <input type="checkbox" checked id="config-vad" onchange="handleVadToggle()">
+                            <span class="slider"></span>
+                        </label>
                     </div>
 
-                    <div id="vad-options" class="space-y-4 pt-3 border-t border-white/5">
+                    <div id="vad-options" class="space-y-4 pt-3 border-t border-border">
                         <div class="grid grid-cols-2 gap-3">
                             <div>
-                                <label class="block text-[10px] uppercase text-slate-500 font-semibold mb-1">Start Sense</label>
+                                <label class="block text-[10px] text-text-dim mb-1">Start Sense</label>
                                 <div class="relative">
-                                    <select id="config-start-sensitivity" class="w-full bg-dark-950 border border-white/10 rounded px-2 py-1.5 text-xs text-white appearance-none">
+                                    <select id="config-start-sensitivity" class="w-full bg-surface-elevated border border-border rounded px-2 py-1.5 text-xs text-text-main appearance-none">
                                         <option value="low">Low</option>
                                         <option value="medium" selected>Medium</option>
                                         <option value="high">High</option>
                                     </select>
-                                    <i class="fas fa-chevron-down text-[8px] text-slate-500 absolute right-2 top-2.5 pointer-events-none"></i>
+                                    <i class="fas fa-caret-down text-text-dim absolute right-2 top-2 pointer-events-none text-xs"></i>
                                 </div>
                             </div>
                             <div>
-                                <label class="block text-[10px] uppercase text-slate-500 font-semibold mb-1">End Sense</label>
+                                <label class="block text-[10px] text-text-dim mb-1">End Sense</label>
                                 <div class="relative">
-                                    <select id="config-end-sensitivity" class="w-full bg-dark-950 border border-white/10 rounded px-2 py-1.5 text-xs text-white appearance-none">
+                                    <select id="config-end-sensitivity" class="w-full bg-surface-elevated border border-border rounded px-2 py-1.5 text-xs text-text-main appearance-none">
                                         <option value="low">Low</option>
                                         <option value="medium" selected>Medium</option>
                                         <option value="high">High</option>
                                     </select>
-                                    <i class="fas fa-chevron-down text-[8px] text-slate-500 absolute right-2 top-2.5 pointer-events-none"></i>
+                                    <i class="fas fa-caret-down text-text-dim absolute right-2 top-2 pointer-events-none text-xs"></i>
                                 </div>
                             </div>
                         </div>
                         <div>
                             <div class="flex justify-between text-xs mb-2">
-                                <span class="text-slate-400">Silence (ms)</span>
-                                <span id="silenceValue" class="text-brand-500 font-mono bg-brand-500/10 px-1.5 rounded">500</span>
+                                <span class="text-text-main">Silence (ms)</span>
+                                <span id="silenceValue" class="text-text-main font-mono">300</span>
                             </div>
-                            <input type="range" id="config-silence-duration" min="100" max="2000" value="500" step="100" class="w-full">
+                            <input type="range" id="config-silence-duration" min="100" max="2000" value="300" step="100" class="w-full">
                         </div>
                     </div>
                 </div>
             </details>
-
+            
             <!-- Transcription -->
-            <details class="group bg-dark-800/40 rounded-xl border border-white/5 overflow-hidden transition-all duration-300 open:bg-dark-800/60">
-                <summary class="flex items-center justify-between p-3.5 cursor-pointer hover:bg-white/5 transition-colors select-none">
-                    <span class="text-xs font-semibold text-slate-200 uppercase tracking-wide">Transcription</span>
-                    <i class="fas fa-chevron-down text-[10px] text-slate-500 transition-transform group-open:rotate-180"></i>
+            <details class="group">
+                <summary class="flex items-center justify-between px-4 py-3 cursor-pointer hover:bg-surface-elevated transition-colors select-none">
+                    <span class="text-xs font-bold text-text-muted uppercase tracking-wide">Transcription</span>
+                    <i class="fas fa-chevron-down text-[10px] text-text-dim transition-transform group-open:rotate-180"></i>
                 </summary>
-                <div class="p-4 pt-0 space-y-3">
+                <div class="px-4 pb-4 space-y-3">
                     <div class="flex items-center justify-between">
-                        <span class="text-xs text-slate-300">Input Transcription</span>
-                        <div class="relative inline-block w-9 h-5 mr-1 align-middle select-none">
-                            <input type="checkbox" id="config-input-transcription" class="toggle-checkbox absolute block w-3 h-3 m-1 rounded-full bg-white appearance-none cursor-pointer transition-all duration-200"/>
-                            <label for="config-input-transcription" class="toggle-label block overflow-hidden h-5 rounded-full bg-slate-700 cursor-pointer border border-white/5"></label>
-                        </div>
+                        <span class="text-xs text-text-main">Input Transcript</span>
+                        <label class="md3-switch">
+                            <input type="checkbox" id="config-input-transcription">
+                            <span class="slider"></span>
+                        </label>
                     </div>
                     <div class="flex items-center justify-between">
-                        <span class="text-xs text-slate-300">Output Transcription</span>
-                        <div class="relative inline-block w-9 h-5 mr-1 align-middle select-none">
-                            <input type="checkbox" id="config-output-transcription" class="toggle-checkbox absolute block w-3 h-3 m-1 rounded-full bg-white appearance-none cursor-pointer transition-all duration-200"/>
-                            <label for="config-output-transcription" class="toggle-label block overflow-hidden h-5 rounded-full bg-slate-700 cursor-pointer border border-white/5"></label>
-                        </div>
+                        <span class="text-xs text-text-main">Output Transcript</span>
+                        <label class="md3-switch">
+                            <input type="checkbox" id="config-output-transcription">
+                            <span class="slider"></span>
+                        </label>
                     </div>
                     <div>
-                        <label class="block text-[10px] uppercase text-slate-500 font-semibold mb-1.5">Turn Coverage</label>
+                        <label class="block text-[10px] text-text-dim mb-1">Turn Coverage</label>
                         <div class="relative">
-                            <select id="config-turn-coverage" class="w-full bg-dark-950 border border-white/10 rounded px-2 py-1.5 text-xs text-white appearance-none">
+                            <select id="config-turn-coverage" class="w-full bg-surface-elevated border border-border rounded px-2 py-1.5 text-xs text-text-main appearance-none">
                                 <option value="all">Include All Input</option>
                                 <option value="none">Include No Input</option>
                             </select>
-                            <i class="fas fa-chevron-down text-[8px] text-slate-500 absolute right-2 top-2.5 pointer-events-none"></i>
+                            <i class="fas fa-caret-down text-text-dim absolute right-2 top-2 pointer-events-none text-xs"></i>
                         </div>
                     </div>
                 </div>
             </details>
-
         </div>
-
-        <!-- Footer Info -->
-        <div class="p-3 border-t border-white/5 bg-dark-900/50">
-            <div id="active-features" class="text-[9px] text-slate-500 font-mono break-words leading-tight"></div>
+        
+        <!-- Bottom: Active Features -->
+        <div class="p-2 border-t border-border bg-surface">
+             <div id="active-features" class="text-[9px] text-text-dim font-mono break-words leading-tight"></div>
         </div>
     </aside>
 
     <!-- MAIN CONTENT -->
-    <main class="flex-1 flex flex-col relative bg-gradient-to-br from-dark-900 via-dark-950 to-black">
+    <main class="flex-1 flex flex-col relative bg-surface">
         
-        <!-- Top Navigation -->
-        <header class="h-16 border-b border-white/5 flex items-center justify-between px-6 backdrop-blur-md bg-dark-900/40 z-20">
+        <!-- Header -->
+        <header class="h-14 border-b border-border flex items-center justify-between px-6 bg-surface z-20">
             <div class="flex items-center gap-3">
-                <div class="h-8 w-8 rounded-lg bg-gradient-to-br from-brand-500 to-brand-accent flex items-center justify-center shadow-lg shadow-brand-500/20">
-                    <i class="fa-solid fa-microphone-lines text-white text-xs"></i>
-                </div>
-                <h1 class="text-sm font-medium tracking-tight text-white">Gemini <span class="text-brand-500 font-bold">Live</span> Interface</h1>
+                <span class="text-lg font-normal text-text-main">Untitled prompt</span>
+                <span class="text-xs text-text-dim border border-border px-2 py-0.5 rounded">Gemini Live</span>
             </div>
             
-            <div class="flex items-center gap-1 bg-dark-900/80 p-1 rounded-lg border border-white/10 shadow-inner">
-                <button class="mode-toggle px-3 py-1.5 rounded-md text-[11px] font-semibold uppercase tracking-wide transition-all hover:bg-white/5 text-slate-400 data-[active=true]:bg-brand-600 data-[active=true]:text-white data-[active=true]:shadow-lg" data-mode="audio" title="Force Audio">
-                    <i class="fas fa-microphone mr-1.5"></i> Talk
-                </button>
-                <button class="mode-toggle px-3 py-1.5 rounded-md text-[11px] font-semibold uppercase tracking-wide transition-all hover:bg-white/5 text-slate-400 data-[active=true]:bg-brand-600 data-[active=true]:text-white data-[active=true]:shadow-lg" data-mode="camera" title="Toggle Camera">
-                    <i class="fas fa-video mr-1.5"></i> Cam
-                </button>
-                <button class="mode-toggle px-3 py-1.5 rounded-md text-[11px] font-semibold uppercase tracking-wide transition-all hover:bg-white/5 text-slate-400 data-[active=true]:bg-brand-600 data-[active=true]:text-white data-[active=true]:shadow-lg" data-mode="screen" title="Toggle Screen Share">
-                    <i class="fas fa-desktop mr-1.5"></i> Screen
-                </button>
-            </div>
+            <div class="flex items-center gap-3">
+                <!-- Modes -->
+                <div class="flex items-center bg-surface-elevated rounded-full p-1 border border-border">
+                    <button class="mode-toggle px-3 py-1 rounded-full text-[10px] font-medium uppercase tracking-wide transition-all text-text-dim data-[active=true]:bg-primary/20 data-[active=true]:text-primary" data-mode="audio" title="Audio">
+                        <i class="fas fa-microphone mr-1.5"></i> Mic
+                    </button>
+                    <button class="mode-toggle px-3 py-1 rounded-full text-[10px] font-medium uppercase tracking-wide transition-all text-text-dim data-[active=true]:bg-primary/20 data-[active=true]:text-primary" data-mode="camera" title="Camera">
+                        <i class="fas fa-video mr-1.5"></i> Cam
+                    </button>
+                    <button class="mode-toggle px-3 py-1 rounded-full text-[10px] font-medium uppercase tracking-wide transition-all text-text-dim data-[active=true]:bg-primary/20 data-[active=true]:text-primary" data-mode="screen" title="Screen">
+                        <i class="fas fa-desktop mr-1.5"></i> Screen
+                    </button>
+                </div>
 
-            <div>
-                <button id="startBtn" class="group relative inline-flex items-center gap-2 bg-white text-dark-950 px-5 py-2 rounded-lg text-xs font-bold uppercase tracking-wider transition-all hover:bg-slate-200 shadow-[0_0_20px_rgba(255,255,255,0.1)] hover:shadow-[0_0_25px_rgba(255,255,255,0.2)]">
-                    <span class="w-2 h-2 rounded-full bg-green-500 animate-pulse"></span>
-                    Start Session
+                <!-- Run Button -->
+                <button id="startBtn" class="flex items-center gap-2 bg-primary-action hover:bg-primary-hover text-white px-5 py-1.5 rounded-full text-sm font-medium transition-colors shadow-sm">
+                    <i class="fas fa-play text-xs"></i>
+                    Run
                 </button>
-                <button id="stopBtn" class="group relative inline-flex items-center gap-2 bg-red-500/10 border border-red-500/50 text-red-500 px-5 py-2 rounded-lg text-xs font-bold uppercase tracking-wider transition-all hover:bg-red-500 hover:text-white shadow-[0_0_20px_rgba(220,38,38,0.1)] hidden">
-                    <i class="fas fa-stop"></i>
-                    Stop Session
+                <button id="stopBtn" class="flex items-center gap-2 bg-surface-elevated border border-border text-text-main hover:bg-border px-5 py-1.5 rounded-full text-sm font-medium transition-colors hidden">
+                    <i class="fas fa-square text-xs text-red-400"></i>
+                    Stop
                 </button>
             </div>
         </header>
 
-        <!-- Live Area -->
+        <!-- Canvas -->
         <div class="flex-1 flex flex-col items-center justify-center relative p-6 overflow-hidden">
             
-            <!-- Background Ambient Glow -->
-            <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[500px] bg-brand-500/5 rounded-full blur-[120px] pointer-events-none"></div>
-
             <!-- Transcript Overlay -->
-            <div id="messages" class="absolute top-0 left-0 right-0 bottom-32 mx-auto w-full max-w-4xl overflow-y-auto space-y-4 p-6 mask-image-b hidden z-10 custom-scrollbar">
+            <div id="messages" class="absolute top-0 left-0 right-0 bottom-24 mx-auto w-full max-w-4xl overflow-y-auto space-y-6 p-6 mask-gradient hidden z-10 custom-scrollbar">
                 <!-- Messages injected here -->
             </div>
 
-            <!-- Visualizer / Placeholder -->
+            <!-- Visualizer (Google Style) -->
             <div class="flex flex-col items-center justify-center space-y-8 z-0 relative">
-                <div class="w-40 h-40 rounded-full bg-dark-800 border border-white/5 flex items-center justify-center shadow-2xl relative group">
-                    <!-- Pulse Effects -->
-                    <div id="pulse-ring" class="absolute inset-0 rounded-full border border-brand-500/50 opacity-0 transition-opacity"></div>
-                    <div class="absolute inset-0 rounded-full bg-brand-500/10 blur-xl opacity-0 group-hover:opacity-100 transition-opacity duration-700"></div>
+                <div class="relative w-32 h-32 flex items-center justify-center">
+                    <!-- Gemini Gradient Pulse -->
+                    <div id="pulse-ring" class="absolute inset-0 rounded-full bg-gradient-to-tr from-blue-500 via-purple-500 to-red-500 blur-xl opacity-0 transition-all duration-1000"></div>
                     
-                    <!-- Center Icon -->
-                    <i class="fas fa-wave-square text-5xl text-slate-700 group-hover:text-brand-500 transition-colors duration-500"></i>
+                    <div class="relative w-24 h-24 bg-surface-container rounded-full border border-border flex items-center justify-center z-10 shadow-lg">
+                        <img src="https://www.gstatic.com/lamda/images/sparkle_resting_v2_darkmode_2bdb7df2724e450073ede.gif" alt="Gemini" class="w-12 h-12 opacity-80" id="gemini-icon"> 
+                        <!-- If the gif breaks, use icon: <i class="fas fa-sparkles text-3xl text-primary"></i> -->
+                    </div>
                 </div>
-                <div class="text-center space-y-2">
-                    <p class="text-slate-200 text-lg font-medium tracking-tight">Ready to connect</p>
-                    <p class="text-slate-500 text-sm">Configure your settings in the sidebar and press Start</p>
+                
+                <div class="text-center">
+                    <h3 class="text-text-main text-xl font-normal">Hi, how can I help?</h3>
+                    <p class="text-text-dim text-sm mt-2">Press Run to start the live session</p>
                 </div>
             </div>
 
-            <!-- Bottom Floating Input Bar -->
-            <div class="glass-panel absolute bottom-8 w-[90%] max-w-3xl rounded-2xl p-4 flex flex-col gap-4 shadow-2xl z-30 ring-1 ring-white/10">
-                <div class="flex items-center bg-dark-950/50 rounded-xl px-4 py-3 border border-white/5 focus-within:border-brand-500/50 focus-within:bg-dark-950 focus-within:ring-1 focus-within:ring-brand-500/50 transition-all duration-200">
-                    <input type="text" id="messageInput" class="bg-transparent border-none text-sm text-white w-full focus:ring-0 placeholder-slate-500" placeholder="Type a message to Gemini...">
-                    <button id="sendButton" class="ml-3 text-slate-400 hover:text-white hover:bg-brand-600 transition-all duration-200 w-8 h-8 rounded-lg flex items-center justify-center">
-                        <i class="fas fa-arrow-up"></i>
+            <!-- Bottom Input Bar (Floating) -->
+            <div class="absolute bottom-6 w-[90%] max-w-3xl z-30">
+                <div class="bg-surface-container rounded-full px-5 py-3 border border-border flex items-center gap-3 shadow-lg focus-within:ring-1 focus-within:ring-border focus-within:bg-surface-elevated transition-colors">
+                    <button class="text-text-dim hover:text-text-main transition-colors p-1">
+                        <i class="fas fa-plus-circle text-lg"></i>
+                    </button>
+                    <input type="text" id="messageInput" class="bg-transparent border-none text-base text-text-main w-full focus:ring-0 placeholder-text-dim" placeholder="Type something to Gemini...">
+                    <button id="sendButton" class="text-primary hover:text-white transition-colors p-2">
+                        <i class="fas fa-paper-plane"></i>
                     </button>
                 </div>
-                
-                <div class="flex items-center justify-between px-2">
-                    <div class="flex gap-2">
-                        <button class="flex items-center gap-2 bg-white/5 hover:bg-white/10 text-slate-300 px-3 py-1.5 rounded-lg text-[10px] font-medium uppercase tracking-wider transition-colors border border-white/5 hover:border-white/10">
-                            <i class="fas fa-th-large"></i> Tools
-                        </button>
-                        <button class="flex items-center gap-2 bg-white/5 hover:bg-white/10 text-slate-300 px-3 py-1.5 rounded-lg text-[10px] font-medium uppercase tracking-wider transition-colors border border-white/5 hover:border-white/10">
-                            <i class="fab fa-google"></i> Google Search
-                        </button>
-                    </div>
-                    <div class="flex gap-5 text-slate-500 text-sm">
-                        <i class="fas fa-microphone cursor-pointer hover:text-brand-400 transition-colors" title="Mic Active"></i>
-                        <i class="fas fa-video cursor-pointer hover:text-brand-400 transition-colors" title="Cam Active"></i>
-                        <i class="fas fa-desktop cursor-pointer hover:text-brand-400 transition-colors" title="Screen Active"></i>
-                    </div>
+                <div class="text-center mt-2">
+                     <p class="text-[10px] text-text-dim">Gemini may display inaccurate info, including about people, so double-check its responses.</p>
                 </div>
             </div>
         </div>
     </main>
 
-    <!-- JAVASCRIPT LOGIC (Preserved) -->
+    <!-- JAVASCRIPT LOGIC -->
     <script>
         let websocket = null;
         let activeModes = new Set(['audio']); // Default to audio
@@ -502,6 +496,7 @@
         const stopBtn = document.getElementById('stopBtn');
         const activeFeaturesDiv = document.getElementById('active-features');
         const pulseRing = document.getElementById('pulse-ring');
+        const geminiIcon = document.getElementById('gemini-icon');
 
         // Feature compatibility handlers
         function handleFeatureCompatibility() {
@@ -510,7 +505,7 @@
             const notice = document.getElementById('api-version-notice');
             
             if (affective || proactive) {
-                notice.style.display = 'flex'; // Tailwind flex
+                notice.style.display = 'flex';
                 notice.classList.remove('hidden');
             } else {
                 notice.classList.add('hidden');
@@ -563,8 +558,50 @@
             if (document.getElementById('config-vad').checked) features.push('AutoVAD');
             
             activeFeaturesDiv.innerHTML = features.length > 0 
-                ? `<span class="text-brand-500 font-bold">Active:</span> ${features.join(', ')}`
+                ? `<span class="text-primary font-bold">Config:</span> ${features.join(', ')}`
                 : '';
+        }
+
+        // Initialize Defaults Function
+        function initializeDefaults() {
+            // Set performance optimized defaults
+            
+            // 1. Disable Thinking Mode (for speed)
+            const thinkingToggle = document.getElementById('config-thinking');
+            if(thinkingToggle) {
+                thinkingToggle.checked = false; // Disable
+                handleThinkingToggle(); // Update UI visibility
+            }
+
+            // 2. Set Temperature to 0.7 (Faster/Focused)
+            const tempSlider = document.getElementById('param-temp');
+            const tempDisplay = document.getElementById('tempValue');
+            if(tempSlider) {
+                tempSlider.value = 0.7;
+                if(tempDisplay) tempDisplay.innerText = "0.7";
+            }
+
+            // 3. Set Media Resolution to Low
+            const resSelect = document.getElementById('config-media-resolution');
+            if(resSelect) resSelect.value = 'low';
+
+            // 4. Set VAD Silence Duration to 300ms
+            const silenceSlider = document.getElementById('config-silence-duration');
+            const silenceDisplay = document.getElementById('silenceValue');
+            if(silenceSlider) {
+                silenceSlider.value = 300;
+                if(silenceDisplay) silenceDisplay.innerText = "300";
+            }
+            
+            // 5. Default System Instructions
+            const sysInst = document.getElementById('systemInstructions');
+            if(sysInst && !sysInst.value) {
+                sysInst.value = "You are a helpful, fast AI assistant.";
+            }
+
+            // Update UI state
+            updateActiveFeatures();
+            validateFeatureCompatibility();
         }
 
         function addMessage(sender, text) {
@@ -572,11 +609,26 @@
             const msgEl = document.createElement('div');
             const isUser = sender === 'You';
             
-            msgEl.className = isUser 
-                ? 'bg-brand-600/20 border border-brand-500/30 p-4 rounded-2xl rounded-tr-sm text-sm text-white ml-auto max-w-[80%] backdrop-blur-sm shadow-lg' 
-                : 'bg-dark-800/80 border border-white/10 p-4 rounded-2xl rounded-tl-sm text-sm text-slate-200 mr-auto max-w-[80%] backdrop-blur-sm shadow-lg';
+            // Google Studio Chat Style
+            if (isUser) {
+                 msgEl.className = 'flex flex-col items-end mb-4';
+                 msgEl.innerHTML = `
+                    <div class="bg-surface-elevated text-text-main px-5 py-3 rounded-2xl rounded-tr-sm max-w-[80%] border border-border">
+                        ${text}
+                    </div>
+                 `;
+            } else {
+                 msgEl.className = 'flex flex-col items-start mb-4';
+                 msgEl.innerHTML = `
+                    <div class="flex gap-3 max-w-[85%]">
+                        <div class="w-6 h-6 rounded-full bg-gradient-to-br from-blue-500 to-red-500 flex-shrink-0 mt-1"></div>
+                        <div class="text-text-main leading-relaxed">
+                            ${text}
+                        </div>
+                    </div>
+                 `;
+            }
             
-            msgEl.innerHTML = `<strong class="block text-[10px] uppercase tracking-wider opacity-60 mb-1.5 ${isUser ? 'text-brand-200' : 'text-slate-400'}">${sender}</strong><div class="leading-relaxed">${text}</div>`;
             messagesDiv.appendChild(msgEl);
             messagesDiv.scrollTop = messagesDiv.scrollHeight;
         }
@@ -626,15 +678,15 @@
             websocket = new WebSocket(url);
 
             websocket.onopen = function(event) {
-                statusDiv.textContent = 'Live';
-                statusDiv.className = "text-[10px] font-mono px-2 py-1 rounded-full bg-green-500/10 text-green-400 border border-green-500/20 uppercase tracking-wider shadow-[0_0_10px_rgba(34,197,94,0.2)]";
+                statusDiv.textContent = 'LIVE';
+                statusDiv.className = "text-[10px] font-bold px-2 py-0.5 rounded text-green-400 border border-green-900 bg-green-900/20";
                 
                 startBtn.classList.add('hidden');
                 stopBtn.classList.remove('hidden');
                 
                 // Visual Pulse
-                pulseRing.classList.add('recording-pulse');
                 pulseRing.classList.remove('opacity-0');
+                pulseRing.classList.add('animate-pulse-slow');
 
                 const storedHandle = localStorage.getItem('lastSessionHandle');
 
@@ -661,7 +713,7 @@
                 };
 
                 if (storedHandle) {
-                    addMessage('System', 'Attempting to resume previous session...');
+                    addMessage('System', 'Resuming session...');
                 }
                 
                 websocket.send(JSON.stringify({
@@ -670,10 +722,6 @@
                 }));
                 
                 updateActiveFeatures();
-                const sessionMsg = storedHandle
-                    ? 'Live session resumed.'
-                    : 'Live session started.';
-                addMessage('System', sessionMsg);
             };
 
             websocket.onmessage = function(event) {
@@ -684,14 +732,14 @@
                             addMessage('Error', data.message);
                             break;
                         case 'modes_changed':
-                            addMessage('System', `Modes updated: ${data.modes.join(', ')}`);
+                            // Quietly update modes, AI studio is subtle
                             break;
                         case 'session_update':
                             localStorage.setItem('lastSessionHandle', data.handle);
                             break;
                         case 'go_away':
                             const minsLeft = Math.ceil(data.time_left / 60);
-                            addMessage('Warning', `Connection will close in ${minsLeft} minutes`);
+                            addMessage('System', `Session closing in ${minsLeft}m`);
                             break;
                         case 'generation_complete':
                             break;
@@ -704,16 +752,16 @@
             };
 
             websocket.onclose = function(event) {
-                statusDiv.textContent = 'Offline';
-                statusDiv.className = "text-[10px] font-mono px-2 py-1 rounded-full bg-red-500/10 text-red-400 border border-red-500/20 uppercase tracking-wider";
+                statusDiv.textContent = 'OFFLINE';
+                statusDiv.className = "text-[10px] font-medium px-2 py-0.5 rounded text-text-dim border border-border";
                 startBtn.classList.remove('hidden');
                 stopBtn.classList.add('hidden');
-                pulseRing.classList.remove('recording-pulse');
                 pulseRing.classList.add('opacity-0');
+                pulseRing.classList.remove('animate-pulse-slow');
             };
 
             websocket.onerror = function(error) {
-                addMessage('Error', 'WebSocket connection error');
+                addMessage('Error', 'Connection error');
             };
         }
 
@@ -744,7 +792,7 @@
                 addMessage('You', message);
                 messageInput.value = '';
             } else {
-                addMessage('System', 'Connect first to send messages');
+                addMessage('System', 'Please click Run first.');
             }
         }
 
@@ -784,18 +832,14 @@
             document.querySelectorAll('.native-feature-toggle').forEach(el => {
                 el.disabled = usingText;
                 if (usingText) el.checked = false;
-                
-                if(usingText) el.parentElement.classList.add('opacity-50', 'cursor-not-allowed');
-                else el.parentElement.classList.remove('opacity-50', 'cursor-not-allowed');
             });
         }
 
         document.addEventListener('DOMContentLoaded', function() {
-            handleThinkingToggle();
-            handleVadToggle();
-            validateFeatureCompatibility();
-            updateActiveFeatures();
-            
+            // Apply optimized defaults
+            initializeDefaults();
+
+            // Set up sliders
             document.querySelectorAll('input[type=range]').forEach(input => {
                 input.addEventListener('input', (e) => {
                     const id = e.target.id;
