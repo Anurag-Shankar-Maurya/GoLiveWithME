@@ -531,35 +531,65 @@
 
         function updateActiveFeatures() {
             const features = [];
-            
+
             // Response modality
             const modality = document.getElementById('config-response-modality').value;
             features.push(`Mode: ${modality}`);
-            
+
             // Voice
             const voice = document.getElementById('config-voice').value;
             if (voice !== 'Aoede') features.push(`Voice: ${voice}`);
-            
+
             // Native audio features
             if (document.getElementById('config-affective').checked) features.push('Affective');
             if (document.getElementById('config-proactive').checked) features.push('Proactive');
-            
+
             // Transcription
             if (document.getElementById('config-input-transcription').checked) features.push('InTranscript');
             if (document.getElementById('config-output-transcription').checked) features.push('OutTranscript');
-            
+
             // Thinking
             if (document.getElementById('config-thinking').checked) {
                 const budget = document.getElementById('config-budget').value;
                 features.push(`Think(${budget})`);
             }
-            
+
             // VAD
             if (document.getElementById('config-vad').checked) features.push('AutoVAD');
-            
-            activeFeaturesDiv.innerHTML = features.length > 0 
+
+            activeFeaturesDiv.innerHTML = features.length > 0
                 ? `<span class="text-primary font-bold">Config:</span> ${features.join(', ')}`
                 : '';
+
+            // Update transcript panel visibility
+            updateTranscriptVisibility();
+        }
+
+        function updateTranscriptVisibility() {
+            const inputTransEnabled = document.getElementById('config-input-transcription').checked;
+            const outputTransEnabled = document.getElementById('config-output-transcription').checked;
+            const shouldShowTranscripts = inputTransEnabled || outputTransEnabled;
+
+            // Show transcript panel if transcription is enabled, regardless of messages
+            if (shouldShowTranscripts) {
+                messagesDiv.classList.remove('hidden');
+                // Add a placeholder message if no transcripts yet
+                if (messagesDiv.children.length === 0) {
+                    const placeholder = document.createElement('div');
+                    placeholder.className = 'text-center text-text-dim text-sm py-8';
+                    placeholder.innerHTML = 'Transcripts will appear here when you speak or when Gemini responds';
+                    placeholder.id = 'transcript-placeholder';
+                    messagesDiv.appendChild(placeholder);
+                }
+            } else {
+                // Hide panel if no transcription enabled and no messages
+                if (messagesDiv.children.length === 0 || (messagesDiv.children.length === 1 && messagesDiv.querySelector('#transcript-placeholder'))) {
+                    messagesDiv.classList.add('hidden');
+                }
+                // Remove placeholder if it exists
+                const placeholder = document.getElementById('transcript-placeholder');
+                if (placeholder) placeholder.remove();
+            }
         }
 
         // Initialize Defaults Function
@@ -608,7 +638,7 @@
             messagesDiv.classList.remove('hidden'); // Ensure visible
             const msgEl = document.createElement('div');
             const isUser = sender === 'You';
-            
+
             // Google Studio Chat Style
             if (isUser) {
                  msgEl.className = 'flex flex-col items-end mb-4';
@@ -628,7 +658,42 @@
                     </div>
                  `;
             }
-            
+
+            messagesDiv.appendChild(msgEl);
+            messagesDiv.scrollTop = messagesDiv.scrollHeight;
+        }
+
+        function addTranscript(text, isInput, isFinal = true) {
+            messagesDiv.classList.remove('hidden'); // Ensure visible
+            const transcriptId = `transcript-${isInput ? 'input' : 'output'}-${Date.now()}`;
+
+            // Remove previous non-final transcript of same type
+            if (!isFinal) {
+                const existing = document.querySelector(`[data-transcript-type="${isInput ? 'input' : 'output'}"]:not([data-final])`);
+                if (existing) existing.remove();
+            }
+
+            const msgEl = document.createElement('div');
+            msgEl.className = `flex flex-col ${isInput ? 'items-end' : 'items-start'} mb-2`;
+            msgEl.setAttribute('data-transcript-type', isInput ? 'input' : 'output');
+            msgEl.setAttribute('data-final', isFinal);
+            msgEl.id = transcriptId;
+
+            const transcriptClass = isInput ? 'text-primary' : 'text-text-dim';
+            const iconClass = isInput ? 'fa-microphone' : 'fa-volume-up';
+            const opacityClass = isFinal ? '' : 'opacity-70';
+
+            msgEl.innerHTML = `
+                <div class="flex gap-2 max-w-[85%] ${opacityClass}">
+                    <div class="w-4 h-4 rounded-full ${isInput ? 'bg-primary/20' : 'bg-text-dim/20'} flex items-center justify-center flex-shrink-0 mt-0.5">
+                        <i class="fas ${iconClass} text-xs ${transcriptClass}"></i>
+                    </div>
+                    <div class="text-xs ${transcriptClass} leading-relaxed font-mono">
+                        ${text}${!isFinal ? '<span class="animate-pulse">|</span>' : ''}
+                    </div>
+                </div>
+            `;
+
             messagesDiv.appendChild(msgEl);
             messagesDiv.scrollTop = messagesDiv.scrollHeight;
         }
@@ -742,6 +807,15 @@
                             addMessage('System', `Session closing in ${minsLeft}m`);
                             break;
                         case 'generation_complete':
+                            break;
+                        case 'transcript_input':
+                            addTranscript(data.text, true, data.is_final);
+                            break;
+                        case 'transcript_output':
+                            addTranscript(data.text, false, true);
+                            break;
+                        case 'response':
+                            addMessage('Gemini', data.text);
                             break;
                         default:
                             addMessage('Gemini', event.data);

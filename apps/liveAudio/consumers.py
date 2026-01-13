@@ -455,7 +455,27 @@ class LiveAudioConsumer(AsyncWebsocketConsumer):
                     
                     # Handle text responses
                     if text := response.text:
-                        await self.send(text_data=text)
+                        await self.send(text_data=json.dumps({
+                            "type": "response",
+                            "text": text
+                        }))
+                        continue
+
+                    # Handle input transcripts (user speech-to-text)
+                    if hasattr(response, 'transcript_input') and response.transcript_input:
+                        await self.send(text_data=json.dumps({
+                            "type": "transcript_input",
+                            "text": response.transcript_input.text,
+                            "is_final": getattr(response.transcript_input, 'is_final', True)
+                        }))
+                        continue
+
+                    # Handle output transcripts (AI speech-to-text)
+                    if hasattr(response, 'transcript_output') and response.transcript_output:
+                        await self.send(text_data=json.dumps({
+                            "type": "transcript_output",
+                            "text": response.transcript_output.text
+                        }))
                         continue
                     
                     # Handle session resumption updates
