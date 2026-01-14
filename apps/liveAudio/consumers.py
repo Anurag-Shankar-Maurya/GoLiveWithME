@@ -23,8 +23,8 @@ RECEIVE_SAMPLE_RATE = 24000
 CHUNK_SIZE = 1024
 
 # Barge-in detection thresholds
-BARGE_IN_THRESHOLD_DB = -25.0  # dB threshold for barge-in detection
-BARGE_IN_MIN_DURATION = 3      # Minimum chunks above threshold to trigger barge-in
+BARGE_IN_THRESHOLD_DB = -35.0  # dB threshold for barge-in detection (more sensitive)
+BARGE_IN_MIN_DURATION = 2      # Minimum chunks above threshold to trigger barge-in (faster response)
 
 MODEL = "models/gemini-2.5-flash-native-audio-preview-12-2025"
 
