@@ -580,20 +580,47 @@ class LiveAudioConsumer(AsyncWebsocketConsumer):
                         continue
 
                     # Handle input transcripts (user speech-to-text)
+                    input_trans = None
+                    # Support older attribute names and new ServerContent fields
                     if hasattr(response, 'transcript_input') and response.transcript_input:
-                        await self.send(text_data=json.dumps({
+                        input_trans = response.transcript_input
+                    elif getattr(response, 'server_content', None) and getattr(response.server_content, 'input_transcription', None):
+                        input_trans = response.server_content.input_transcription
+                    elif getattr(response, 'input_transcription', None):
+                        input_trans = response.input_transcription
+
+                    if input_trans:
+                        payload = {
                             "type": "transcript_input",
-                            "text": response.transcript_input.text,
-                            "is_final": getattr(response.transcript_input, 'is_final', True)
-                        }))
+                            "text": input_trans.text,
+                            "is_final": getattr(input_trans, 'is_final', getattr(input_trans, 'final', True))
+                        }
+                        if getattr(input_trans, 'language', None):
+                            payload['language'] = input_trans.language
+                        if getattr(input_trans, 'confidence', None) is not None:
+                            payload['confidence'] = getattr(input_trans, 'confidence')
+                        await self.send(text_data=json.dumps(payload))
                         continue
 
                     # Handle output transcripts (AI speech-to-text)
+                    output_trans = None
                     if hasattr(response, 'transcript_output') and response.transcript_output:
-                        await self.send(text_data=json.dumps({
+                        output_trans = response.transcript_output
+                    elif getattr(response, 'server_content', None) and getattr(response.server_content, 'output_transcription', None):
+                        output_trans = response.server_content.output_transcription
+                    elif getattr(response, 'output_transcription', None):
+                        output_trans = response.output_transcription
+
+                    if output_trans:
+                        payload = {
                             "type": "transcript_output",
-                            "text": response.transcript_output.text
-                        }))
+                            "text": output_trans.text
+                        }
+                        if getattr(output_trans, 'language', None):
+                            payload['language'] = output_trans.language
+                        if getattr(output_trans, 'confidence', None) is not None:
+                            payload['confidence'] = getattr(output_trans, 'confidence')
+                        await self.send(text_data=json.dumps(payload))
                         continue
                     
                     # Handle session resumption updates

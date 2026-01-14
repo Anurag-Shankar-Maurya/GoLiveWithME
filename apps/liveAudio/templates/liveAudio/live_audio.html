@@ -928,8 +928,15 @@
             messagesDiv.scrollTop = messagesDiv.scrollHeight;
         }
 
-        function addTranscript(text, isInput, isFinal = true) {
+        function addTranscript(data, isInput) {
             messagesDiv.classList.remove('hidden'); // Ensure visible
+
+            // Accept either a string or a data object
+            const text = (typeof data === 'string') ? data : (data.text || '');
+            const isFinal = (typeof data === 'string') ? true : (data.is_final !== undefined ? data.is_final : true);
+            const language = (data && data.language) ? data.language : null;
+            const confidence = (data && data.confidence !== undefined) ? data.confidence : null;
+
             const transcriptId = `transcript-${isInput ? 'input' : 'output'}-${Date.now()}`;
 
             // Remove previous non-final transcript of same type
@@ -948,6 +955,10 @@
             const iconClass = isInput ? 'fa-microphone' : 'fa-volume-up';
             const opacityClass = isFinal ? '' : 'opacity-70';
 
+            const meta = [];
+            if (language) meta.push(language);
+            if (confidence !== null && !isNaN(confidence)) meta.push(`${Math.round(confidence*100)}%`);
+
             msgEl.innerHTML = `
                 <div class="flex gap-2 max-w-[85%] ${opacityClass}">
                     <div class="w-4 h-4 rounded-full ${isInput ? 'bg-primary/20' : 'bg-text-dim/20'} flex items-center justify-center flex-shrink-0 mt-0.5">
@@ -955,6 +966,7 @@
                     </div>
                     <div class="text-xs ${transcriptClass} leading-relaxed font-mono">
                         ${text}${!isFinal ? '<span class="animate-pulse">|</span>' : ''}
+                        ${meta.length ? `<div class="text-[10px] mt-1 text-muted">${meta.join(' • ')}</div>` : ''}
                     </div>
                 </div>
             `;
@@ -1112,10 +1124,10 @@
                         case 'generation_complete':
                             break;
                         case 'transcript_input':
-                            addTranscript(data.text, true, data.is_final);
+                            addTranscript(data, true);
                             break;
                         case 'transcript_output':
-                            addTranscript(data.text, false, true);
+                            addTranscript(data, false);
                             break;
                         case 'response':
                             addMessage('Gemini', data.text);
