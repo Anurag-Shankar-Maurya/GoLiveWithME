@@ -150,6 +150,18 @@
             mask-image: linear-gradient(to bottom, transparent, black 5%, black 95%, transparent);
             -webkit-mask-image: linear-gradient(to bottom, transparent, black 5%, black 95%, transparent);
         }
+
+        /* Sentence grouping styles */
+        .transcript-sentence {
+            margin-bottom: 0.25rem;
+            padding: 0.125rem 0;
+            border-radius: 0.25rem;
+            transition: background-color 0.2s ease;
+        }
+
+        .transcript-sentence:hover {
+            background-color: rgba(168, 199, 250, 0.05);
+        }
     </style>
 </head>
 <body class="bg-surface text-text-main h-screen w-screen overflow-hidden flex font-sans selection:bg-primary-action selection:text-white">
@@ -707,7 +719,11 @@
     <script>
         let websocket = null;
         let activeModes = new Set(['audio']); // Default to audio
-        
+
+        // Transcript sentence buffering
+        let inputTranscriptBuffer = '';
+        let outputTranscriptBuffer = '';
+
         const messagesDiv = document.getElementById('messages');
         const messageInput = document.getElementById('messageInput');
         const sendButton = document.getElementById('sendButton');
@@ -928,6 +944,26 @@
             messagesDiv.scrollTop = messagesDiv.scrollHeight;
         }
 
+        // Helper function to detect sentence boundaries
+        function findSentenceBoundaries(text) {
+            const sentences = [];
+            const sentenceEndings = /[.!?]+/g;
+            let lastIndex = 0;
+            let match;
+
+            while ((match = sentenceEndings.exec(text)) !== null) {
+                const sentence = text.substring(lastIndex, match.index + match[0].length).trim();
+                if (sentence) {
+                    sentences.push(sentence);
+                }
+                lastIndex = match.index + match[0].length;
+            }
+
+            // Return complete sentences and remaining text
+            const remaining = text.substring(lastIndex).trim();
+            return { sentences, remaining };
+        }
+
         function addTranscript(data, isInput) {
             messagesDiv.classList.remove('hidden'); // Ensure visible
 
@@ -937,41 +973,99 @@
             const language = (data && data.language) ? data.language : null;
             const confidence = (data && data.confidence !== undefined) ? data.confidence : null;
 
-            const transcriptId = `transcript-${isInput ? 'input' : 'output'}-${Date.now()}`;
+            // Get the appropriate buffer
+            const buffer = isInput ? inputTranscriptBuffer : outputTranscriptBuffer;
 
-            // Remove previous non-final transcript of same type
-            if (!isFinal) {
-                const existing = document.querySelector(`[data-transcript-type="${isInput ? 'input' : 'output'}"]:not([data-final])`);
-                if (existing) existing.remove();
+            // Add new text to buffer
+            const newBuffer = buffer + text;
+
+            // Find sentence boundaries
+            const { sentences, remaining } = findSentenceBoundaries(newBuffer);
+
+            // Display complete sentences
+            sentences.forEach(sentence => {
+                const transcriptId = `transcript-${isInput ? 'input' : 'output'}-${Date.now()}-${Math.random()}`;
+
+                const msgEl = document.createElement('div');
+                msgEl.className = `flex flex-col ${isInput ? 'items-end' : 'items-start'} mb-2 transcript-sentence`;
+                msgEl.setAttribute('data-transcript-type', isInput ? 'input' : 'output');
+                msgEl.setAttribute('data-final', true);
+                msgEl.id = transcriptId;
+
+                const transcriptClass = isInput ? 'text-primary' : 'text-text-dim';
+                const iconClass = isInput ? 'fa-microphone' : 'fa-volume-up';
+
+                const meta = [];
+                if (language) meta.push(language);
+                if (confidence !== null && !isNaN(confidence)) meta.push(`${Math.round(confidence*100)}%`);
+
+                msgEl.innerHTML = `
+                    <div class="flex gap-2 max-w-[85%]">
+                        <div class="w-4 h-4 rounded-full ${isInput ? 'bg-primary/20' : 'bg-text-dim/20'} flex items-center justify-center flex-shrink-0 mt-0.5">
+                            <i class="fas ${iconClass} text-xs ${transcriptClass}"></i>
+                        </div>
+                        <div class="text-xs ${transcriptClass} leading-relaxed font-mono">
+                            ${sentence}
+                            ${meta.length ? `<div class="text-[10px] mt-1 text-muted">${meta.join(' • ')}</div>` : ''}
+                        </div>
+                    </div>
+                `;
+
+                messagesDiv.appendChild(msgEl);
+            });
+
+            // Update buffer with remaining text
+            if (isInput) {
+                inputTranscriptBuffer = remaining;
+            } else {
+                outputTranscriptBuffer = remaining;
             }
 
-            const msgEl = document.createElement('div');
-            msgEl.className = `flex flex-col ${isInput ? 'items-end' : 'items-start'} mb-2`;
-            msgEl.setAttribute('data-transcript-type', isInput ? 'input' : 'output');
-            msgEl.setAttribute('data-final', isFinal);
-            msgEl.id = transcriptId;
+            // Handle non-final or remaining text (show as temporary)
+            if (!isFinal && remaining) {
+                const transcriptId = `transcript-${isInput ? 'input' : 'output'}-temp`;
 
-            const transcriptClass = isInput ? 'text-primary' : 'text-text-dim';
-            const iconClass = isInput ? 'fa-microphone' : 'fa-volume-up';
-            const opacityClass = isFinal ? '' : 'opacity-70';
+                // Remove any existing temporary transcript
+                const existingTemp = document.getElementById(transcriptId);
+                if (existingTemp) existingTemp.remove();
 
-            const meta = [];
-            if (language) meta.push(language);
-            if (confidence !== null && !isNaN(confidence)) meta.push(`${Math.round(confidence*100)}%`);
+                const msgEl = document.createElement('div');
+                msgEl.className = `flex flex-col ${isInput ? 'items-end' : 'items-start'} mb-2`;
+                msgEl.setAttribute('data-transcript-type', isInput ? 'input' : 'output');
+                msgEl.setAttribute('data-final', false);
+                msgEl.id = transcriptId;
 
-            msgEl.innerHTML = `
-                <div class="flex gap-2 max-w-[85%] ${opacityClass}">
-                    <div class="w-4 h-4 rounded-full ${isInput ? 'bg-primary/20' : 'bg-text-dim/20'} flex items-center justify-center flex-shrink-0 mt-0.5">
-                        <i class="fas ${iconClass} text-xs ${transcriptClass}"></i>
+                const transcriptClass = isInput ? 'text-primary' : 'text-text-dim';
+                const iconClass = isInput ? 'fa-microphone' : 'fa-volume-up';
+
+                const meta = [];
+                if (language) meta.push(language);
+                if (confidence !== null && !isNaN(confidence)) meta.push(`${Math.round(confidence*100)}%`);
+
+                msgEl.innerHTML = `
+                    <div class="flex gap-2 max-w-[85%] opacity-70">
+                        <div class="w-4 h-4 rounded-full ${isInput ? 'bg-primary/20' : 'bg-text-dim/20'} flex items-center justify-center flex-shrink-0 mt-0.5">
+                            <i class="fas ${iconClass} text-xs ${transcriptClass}"></i>
+                        </div>
+                        <div class="text-xs ${transcriptClass} leading-relaxed font-mono">
+                            ${remaining}<span class="animate-pulse">|</span>
+                            ${meta.length ? `<div class="text-[10px] mt-1 text-muted">${meta.join(' • ')}</div>` : ''}
+                        </div>
                     </div>
-                    <div class="text-xs ${transcriptClass} leading-relaxed font-mono">
-                        ${text}${!isFinal ? '<span class="animate-pulse">|</span>' : ''}
-                        ${meta.length ? `<div class="text-[10px] mt-1 text-muted">${meta.join(' • ')}</div>` : ''}
-                    </div>
-                </div>
-            `;
+                `;
 
-            messagesDiv.appendChild(msgEl);
+                messagesDiv.appendChild(msgEl);
+            }
+
+            // Clear buffers when final and no remaining text
+            if (isFinal && !remaining) {
+                if (isInput) {
+                    inputTranscriptBuffer = '';
+                } else {
+                    outputTranscriptBuffer = '';
+                }
+            }
+
             messagesDiv.scrollTop = messagesDiv.scrollHeight;
         }
 
