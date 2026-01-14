@@ -166,8 +166,11 @@
 </head>
 <body class="bg-surface text-text-main h-screen w-screen overflow-hidden flex font-sans selection:bg-primary-action selection:text-white">
 
+    <!-- Mobile Overlay Backdrop -->
+    <div id="mobile-overlay" class="fixed inset-0 bg-black/50 z-40 lg:hidden opacity-0 pointer-events-none transition-opacity duration-300"></div>
+
     <!-- LEFT SIDEBAR: Run Settings -->
-    <aside class="w-80 h-full flex flex-col border-r border-border bg-surface-container z-30">
+    <aside id="sidebar" class="w-80 h-full flex flex-col border-r border-border bg-surface-container z-30 fixed lg:static lg:translate-x-0 -translate-x-full transition-transform duration-300 lg:z-30 z-50">
         <!-- Sidebar Header -->
         <div class="h-14 px-4 border-b border-border flex items-center justify-between flex-shrink-0">
             <h2 class="text-sm font-medium text-text-main">Run settings</h2>
@@ -640,13 +643,18 @@
         
         <!-- Header -->
         <header class="h-14 border-b border-border flex items-center justify-between px-6 bg-surface z-20">
+            <!-- Mobile Menu Button -->
+            <button id="mobile-menu-btn" class="lg:hidden text-text-main hover:text-primary p-2 -ml-2 mr-2 transition-colors">
+                <i class="fas fa-bars text-lg"></i>
+            </button>
+
             <!-- Logo -->
             <div class="flex-shrink-0">
                 <div class="group flex items-center gap-2">
                     <div class="h-8 w-8 rounded-lg bg-gradient-to-br from-blue-500 to-violet-900 flex items-center justify-center shadow-lg shadow-brand-500/20 group-hover:shadow-brand-500/40 transition-all duration-300">
                         <i class="fa-solid fa-microphone-lines text-white text-sm"></i>
                     </div>
-                    <span class="text-xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-white to-slate-400">
+                    <span class="text-xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-white to-slate-400 hidden md:inline">
                         GoLiveWithMe
                     </span>
                 </div>
@@ -656,13 +664,13 @@
                 <!-- Modes -->
                 <div class="flex items-center bg-surface-elevated rounded-full p-1 border border-border">
                     <button class="mode-toggle px-3 py-1 rounded-full text-[10px] font-medium uppercase tracking-wide transition-all text-text-dim data-[active=true]:bg-primary/20 data-[active=true]:text-primary" data-mode="audio" title="Audio">
-                        <i class="fas fa-microphone mr-1.5"></i> Mic
+                        <i class="fas fa-microphone mr-1.5 md:mr-1.5"></i><span class="hidden md:inline">Mic</span>
                     </button>
                     <button class="mode-toggle px-3 py-1 rounded-full text-[10px] font-medium uppercase tracking-wide transition-all text-text-dim data-[active=true]:bg-primary/20 data-[active=true]:text-primary" data-mode="camera" title="Camera">
-                        <i class="fas fa-video mr-1.5"></i> Cam
+                        <i class="fas fa-video mr-1.5 md:mr-1.5"></i><span class="hidden md:inline">Cam</span>
                     </button>
                     <button class="mode-toggle px-3 py-1 rounded-full text-[10px] font-medium uppercase tracking-wide transition-all text-text-dim data-[active=true]:bg-primary/20 data-[active=true]:text-primary" data-mode="screen" title="Screen">
-                        <i class="fas fa-desktop mr-1.5"></i> Screen
+                        <i class="fas fa-desktop mr-1.5 md:mr-1.5"></i><span class="hidden md:inline">Screen</span>
                     </button>
                 </div>
 
@@ -1337,7 +1345,47 @@
             });
         }
 
+        // Mobile drawer functionality
+        function toggleMobileDrawer() {
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('mobile-overlay');
+            const isOpen = !sidebar.classList.contains('-translate-x-full');
+
+            if (isOpen) {
+                // Close drawer
+                sidebar.classList.add('-translate-x-full');
+                overlay.classList.add('opacity-0');
+                overlay.classList.add('pointer-events-none');
+            } else {
+                // Open drawer
+                sidebar.classList.remove('-translate-x-full');
+                overlay.classList.remove('opacity-0');
+                overlay.classList.remove('pointer-events-none');
+            }
+        }
+
+        function closeMobileDrawer() {
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('mobile-overlay');
+
+            sidebar.classList.add('-translate-x-full');
+            overlay.classList.add('opacity-0');
+            overlay.classList.add('pointer-events-none');
+        }
+
         document.addEventListener('DOMContentLoaded', function() {
+            // Mobile drawer setup
+            const mobileMenuBtn = document.getElementById('mobile-menu-btn');
+            const mobileOverlay = document.getElementById('mobile-overlay');
+
+            if (mobileMenuBtn) {
+                mobileMenuBtn.addEventListener('click', toggleMobileDrawer);
+            }
+
+            if (mobileOverlay) {
+                mobileOverlay.addEventListener('click', closeMobileDrawer);
+            }
+
             // Apply optimized defaults
             initializeDefaults();
 
