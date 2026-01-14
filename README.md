@@ -98,6 +98,11 @@ The application uses the following environment variables (defined in `.env`):
 - `GEMINI_API_KEY` (required): Your Google Gemini API key from [Google AI Studio](https://aistudio.google.com/app/apikey)
 - `DEBUG` (optional): Enable/disable Django debug mode (default: True)
 - `SECRET_KEY` (optional): Django secret key (generate a new one for production)
+- `ALLOWED_HOSTS` (optional): Comma-separated list of allowed host domains (default: localhost,127.0.0.1)
+- `CORS_ALLOWED_ORIGINS` (optional): Comma-separated list of allowed CORS origins (default: http://localhost:3000,http://127.0.0.1:3000)
+- `CORS_ALLOW_CREDENTIALS` (optional): Allow credentials in CORS requests (default: True)
+- `CORS_ALLOW_METHODS` (optional): Allowed HTTP methods for CORS (default: GET,POST,PUT,PATCH,DELETE,OPTIONS)
+- `CORS_ALLOW_HEADERS` (optional): Allowed headers for CORS requests
 
 ### Django Settings
 
