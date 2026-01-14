@@ -63,11 +63,11 @@ pip install -r requirements.txt
 Create a `.env` file in the project root:
 ```env
 # Required: Get your API key from https://aistudio.google.com/app/apikey
-GEMINI_API_KEY=your_gemini_api_key_here
+GEMINI_API_KEY=your_actual_gemini_api_key_here
 
 # Django settings
 DEBUG=True
-SECRET_KEY=your-secret-key-here
+SECRET_KEY=django-insecure-change-this-in-production-please
 ```
 
 4. **Run database migrations:**
@@ -83,6 +83,13 @@ python manage.py runserver
 6. **Access the application:**
 - Open http://127.0.0.1:8000/ in your browser
 - Navigate to `/live-audio/` for the main interface
+
+### Important Notes
+
+- **API Key Required**: The application will not work without a valid Gemini API key
+- **Audio Permissions**: Grant microphone permissions in your browser when prompted
+- **Stable Connection**: Avoid refreshing the page during active sessions to prevent crashes
+- **Session Limits**: Audio sessions are limited to 15 minutes, multimodal sessions to 2 minutes
 
 ## API Key Setup
 

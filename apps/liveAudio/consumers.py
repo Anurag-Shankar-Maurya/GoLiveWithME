@@ -24,9 +24,13 @@ MODEL = "models/gemini-2.5-flash-native-audio-preview-12-2025"
 
 # Clients for different API versions
 def get_client(api_version="v1beta"):
+    api_key = os.environ.get("GEMINI_API_KEY")
+    if not api_key or api_key == "your_actual_gemini_api_key_here":
+        raise ValueError("GEMINI_API_KEY not set or is placeholder. Please set a valid API key in your .env file.")
+
     return genai.Client(
         http_options={"api_version": api_version},
-        api_key=os.environ.get("GEMINI_API_KEY"),
+        api_key=api_key,
     )
 
 tools = [
@@ -326,39 +330,80 @@ class LiveAudioConsumer(AsyncWebsocketConsumer):
     async def disconnect(self, close_code):
         self.is_connected_to_gemini = False
 
+        print(f"[{self.scope['user'].username}] Disconnecting with code: {close_code}")
+
         # Cancel all running tasks
         for task_name, task in self.tasks.items():
             if not task.done():
                 print(f"[{self.scope['user'].username}] Cancelling {task_name} task")
                 task.cancel()
+                try:
+                    await asyncio.wait_for(task, timeout=2.0)  # Wait up to 2 seconds
+                except asyncio.TimeoutError:
+                    print(f"[{self.scope['user'].username}] {task_name} task didn't cancel cleanly")
+                except asyncio.CancelledError:
+                    pass
         self.tasks.clear()
 
-        # Cancel the Gemini task first
-        if hasattr(self, 'gemini_task'):
+        # Cancel the Gemini task with timeout
+        if hasattr(self, 'gemini_task') and not self.gemini_task.done():
+            print(f"[{self.scope['user'].username}] Cancelling Gemini session task")
             self.gemini_task.cancel()
             try:
-                await self.gemini_task
+                await asyncio.wait_for(self.gemini_task, timeout=3.0)  # Wait up to 3 seconds
+            except asyncio.TimeoutError:
+                print(f"[{self.scope['user'].username}] Gemini task didn't cancel cleanly")
             except asyncio.CancelledError:
                 pass
 
-        # Clean up audio streams
+        # Clean up audio streams more safely
         if self.audio_stream:
             try:
-                if self.audio_stream.is_active():
-                    self.audio_stream.stop_stream()
-                self.audio_stream.close()
+                print(f"[{self.scope['user'].username}] Cleaning up audio stream")
+                # Stop stream if active
+                if hasattr(self.audio_stream, 'is_active') and self.audio_stream.is_active():
+                    try:
+                        self.audio_stream.stop_stream()
+                    except Exception as e:
+                        print(f"Error stopping audio stream: {e}")
+
+                # Close stream
+                if hasattr(self.audio_stream, 'close'):
+                    try:
+                        self.audio_stream.close()
+                    except Exception as e:
+                        print(f"Error closing audio stream: {e}")
+
             except Exception as e:
-                print(f"Error closing audio input stream: {e}")
+                print(f"Error during audio stream cleanup: {e}")
             finally:
                 self.audio_stream = None
 
-        # Clear all references to prevent circular references
-        self.session = None
-        self.audio_in_queue = None
-        self.out_queue = None
+        # Clear queues safely
+        if self.audio_in_queue:
+            try:
+                # Clear any remaining items
+                while not self.audio_in_queue.empty():
+                    self.audio_in_queue.get_nowait()
+            except Exception as e:
+                print(f"Error clearing audio_in_queue: {e}")
+            finally:
+                self.audio_in_queue = None
 
-        # Don't terminate global PyAudio instance - let it be managed by the system
-        # The segmentation fault might be caused by terminating PyAudio while other threads are using it
+        if self.out_queue:
+            try:
+                # Clear any remaining items
+                while not self.out_queue.empty():
+                    self.out_queue.get_nowait()
+            except Exception as e:
+                print(f"Error clearing out_queue: {e}")
+            finally:
+                self.out_queue = None
+
+        # Clear session reference
+        self.session = None
+
+        print(f"[{self.scope['user'].username}] Disconnect cleanup completed")
 
     def _get_frame(self, cap):
         # Read the frame

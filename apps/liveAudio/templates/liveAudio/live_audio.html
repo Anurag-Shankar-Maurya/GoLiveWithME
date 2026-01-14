@@ -743,15 +743,8 @@
             websocket = new WebSocket(url);
 
             websocket.onopen = function(event) {
-                statusDiv.textContent = 'LIVE';
-                statusDiv.className = "text-[10px] font-bold px-2 py-0.5 rounded text-green-400 border border-green-900 bg-green-900/20";
-                
-                startBtn.classList.add('hidden');
-                stopBtn.classList.remove('hidden');
-                
-                // Visual Pulse
-                pulseRing.classList.remove('opacity-0');
-                pulseRing.classList.add('animate-pulse-slow');
+                statusDiv.textContent = 'CONNECTING';
+                statusDiv.className = "text-[10px] font-bold px-2 py-0.5 rounded text-yellow-400 border border-yellow-900 bg-yellow-900/20";
 
                 const storedHandle = localStorage.getItem('lastSessionHandle');
 
@@ -780,12 +773,12 @@
                 if (storedHandle) {
                     addMessage('System', 'Resuming session...');
                 }
-                
+
                 websocket.send(JSON.stringify({
                     type: 'setup',
                     config: config
                 }));
-                
+
                 updateActiveFeatures();
             };
 
@@ -793,7 +786,22 @@
                 try {
                     const data = JSON.parse(event.data);
                     switch(data.type) {
+                        case 'status':
+                            statusDiv.textContent = 'LIVE';
+                            statusDiv.className = "text-[10px] font-bold px-2 py-0.5 rounded text-green-400 border border-green-900 bg-green-900/20";
+                            startBtn.classList.add('hidden');
+                            stopBtn.classList.remove('hidden');
+                            pulseRing.classList.remove('opacity-0');
+                            pulseRing.classList.add('animate-pulse-slow');
+                            addMessage('System', data.message);
+                            break;
                         case 'error':
+                            statusDiv.textContent = 'ERROR';
+                            statusDiv.className = "text-[10px] font-bold px-2 py-0.5 rounded text-red-400 border border-red-900 bg-red-900/20";
+                            startBtn.classList.remove('hidden');
+                            stopBtn.classList.add('hidden');
+                            pulseRing.classList.add('opacity-0');
+                            pulseRing.classList.remove('animate-pulse-slow');
                             addMessage('Error', data.message);
                             break;
                         case 'modes_changed':
