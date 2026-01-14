@@ -22,15 +22,5 @@
       "src": "/(.*)",
       "dest": "GoLiveWithMe/wsgi.py"
     }
-  ],
-  "env": {
-    "DJANGO_SETTINGS_MODULE": "GoLiveWithMe.settings"
-  },
-  "functions": {
-    "GoLiveWithMe/wsgi.py": {
-      "maxDuration": 30
-    }
-  },
-  "regions": ["iad1"],
-  "outputDirectory": "staticfiles"
+  ]
 }
