@@ -168,7 +168,7 @@ class LiveAudioConsumer(AsyncWebsocketConsumer):
         include_thoughts = custom_config.get('include_thoughts', False)
         
         # Native audio features (require v1alpha)
-        affective_dialog = custom_config.get('affective_dialog', False)
+        affective_dialog = custom_config.get('affective_dialog', True)
         proactive_audio = custom_config.get('proactive_audio', False)
         
         # Transcription options
