@@ -136,8 +136,6 @@ class LiveAudioConsumer(AsyncWebsocketConsumer):
     async def connect_to_gemini(self, custom_config):
         # Extract modes from config (default to audio only)
         self.modes = set(custom_config.get('modes', ['audio']))
-        # Ensure audio is always included
-        self.modes.add('audio')
 
         # Extract configuration values
         voice_name = custom_config.get('voice', 'Aoede')

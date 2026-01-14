@@ -1089,16 +1089,9 @@
             if (activeModes.has(btn.dataset.mode)) {
                 btn.setAttribute('data-active', 'true');
             }
-            
+
             btn.addEventListener('click', () => {
                 const mode = btn.dataset.mode;
-                
-                // Audio is mandatory
-                if (mode === 'audio') {
-                    activeModes.add('audio');
-                    btn.setAttribute('data-active', 'true');
-                    return;
-                }
 
                 if (activeModes.has(mode)) {
                     activeModes.delete(mode);
@@ -1271,11 +1264,6 @@
         }
 
         startBtn.addEventListener('click', () => {
-            // Ensure audio is always active (mandatory)
-            activeModes.add('audio');
-            const audioBtn = document.querySelector('.mode-toggle[data-mode="audio"]');
-            if(audioBtn) audioBtn.setAttribute('data-active', 'true');
-
             // Update UI to reflect current active modes
             modeToggles.forEach(btn => {
                 const mode = btn.dataset.mode;
