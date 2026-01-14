@@ -139,6 +139,9 @@ USE_TZ = False
 
 STATIC_URL = 'static/'
 
+# Directory where static files will be collected
+STATIC_ROOT = BASE_DIR / 'staticfiles'
+
 # Auth redirects
 LOGIN_REDIRECT_URL = 'liveAudio:home'
 LOGOUT_REDIRECT_URL = 'liveAudio:home'
