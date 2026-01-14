@@ -10,7 +10,12 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/6.0/ref/settings/
 """
 
+import os
 from pathlib import Path
+from dotenv import load_dotenv
+
+# Load environment variables from .env file
+load_dotenv()
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -20,7 +25,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # See https://docs.djangoproject.com/en/6.0/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-@_!4ah6b^edh@h(e34bcl_gpfdcj4u1cr(&xo1p_3!m5h!zqyd'
+SECRET_KEY = os.getenv('SECRET_KEY', 'django-insecure-@_!4ah6b^edh@h(e34bcl_gpfdcj4u1cr(&xo1p_3!m5h!zqyd')
 
 # Gemini API Security Configuration
 GEMINI_CONFIG_LIMITS = {
@@ -30,7 +35,7 @@ GEMINI_CONFIG_LIMITS = {
     'V1ALPHA_WHITELIST': ['affective_dialog', 'proactive_audio']
 }
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+DEBUG = os.getenv('DEBUG', 'True').lower() == 'true'
 
 ALLOWED_HOSTS = []
 
