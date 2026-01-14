@@ -1,0 +1,36 @@
+{
+  "version": 2,
+  "builds": [
+    {
+      "src": "GoLiveWithMe/wsgi.py",
+      "use": "@vercel/python",
+      "config": {
+        "maxLambdaSize": "50mb"
+      }
+    }
+  ],
+  "routes": [
+    {
+      "src": "/static/(.*)",
+      "dest": "/static/$1"
+    },
+    {
+      "src": "/media/(.*)",
+      "dest": "/media/$1"
+    },
+    {
+      "src": "/(.*)",
+      "dest": "GoLiveWithMe/wsgi.py"
+    }
+  ],
+  "env": {
+    "DJANGO_SETTINGS_MODULE": "GoLiveWithMe.settings"
+  },
+  "functions": {
+    "GoLiveWithMe/wsgi.py": {
+      "maxDuration": 30
+    }
+  },
+  "regions": ["iad1"],
+  "outputDirectory": "staticfiles"
+}
