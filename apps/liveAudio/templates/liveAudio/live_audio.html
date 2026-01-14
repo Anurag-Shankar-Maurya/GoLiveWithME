@@ -245,6 +245,163 @@
                 </div>
             </details>
 
+            <!-- Media Constraints -->
+            <details class="group border-b border-border">
+                <summary class="flex items-center justify-between px-4 py-3 cursor-pointer hover:bg-surface-elevated transition-colors select-none">
+                    <span class="text-xs font-bold text-text-muted uppercase tracking-wide">Media Constraints</span>
+                    <i class="fas fa-chevron-down text-[10px] text-text-dim transition-transform group-open:rotate-180"></i>
+                </summary>
+                <div class="px-4 pb-4 space-y-4">
+                    <div>
+                        <label class="block text-xs text-text-dim mb-1">Sample Rate (Hz)</label>
+                        <div class="relative">
+                            <select id="config-sample-rate" class="w-full bg-surface-elevated border border-border rounded-md px-3 py-2 text-xs text-text-main focus:border-primary outline-none appearance-none">
+                                <option value="16000">16,000 Hz</option>
+                                <option value="22050">22,050 Hz</option>
+                                <option value="24000">24,000 Hz</option>
+                                <option value="32000">32,000 Hz</option>
+                                <option value="44100" selected>44,100 Hz</option>
+                                <option value="48000">48,000 Hz</option>
+                            </select>
+                            <i class="fas fa-caret-down text-text-dim absolute right-2 top-2.5 pointer-events-none text-xs"></i>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs text-text-dim mb-1">Channel Count</label>
+                        <div class="relative">
+                            <select id="config-channel-count" class="w-full bg-surface-elevated border border-border rounded-md px-3 py-2 text-xs text-text-main focus:border-primary outline-none appearance-none">
+                                <option value="1" selected>Mono</option>
+                                <option value="2">Stereo</option>
+                            </select>
+                            <i class="fas fa-caret-down text-text-dim absolute right-2 top-2.5 pointer-events-none text-xs"></i>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs text-text-dim mb-1">Audio Codec</label>
+                        <div class="relative">
+                            <select id="config-audio-codec" class="w-full bg-surface-elevated border border-border rounded-md px-3 py-2 text-xs text-text-main focus:border-primary outline-none appearance-none">
+                                <option value="opus" selected>Opus</option>
+                                <option value="pcm">PCM</option>
+                            </select>
+                            <i class="fas fa-caret-down text-text-dim absolute right-2 top-2.5 pointer-events-none text-xs"></i>
+                        </div>
+                    </div>
+                    <div>
+                        <div class="flex justify-between text-xs mb-2">
+                            <span class="text-text-main">Bitrate (kbps)</span>
+                            <span id="bitrateValue" class="text-text-main font-mono">128</span>
+                        </div>
+                        <input type="range" id="config-bitrate" min="64" max="256" value="128" step="16" class="w-full">
+                    </div>
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs text-text-main">Echo Cancellation</span>
+                        <label class="md3-switch">
+                            <input type="checkbox" id="config-echo-cancellation" checked>
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs text-text-main">Noise Suppression</span>
+                        <label class="md3-switch">
+                            <input type="checkbox" id="config-noise-suppression" checked>
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+                </div>
+            </details>
+
+            <!-- Session Settings -->
+            <details class="group border-b border-border">
+                <summary class="flex items-center justify-between px-4 py-3 cursor-pointer hover:bg-surface-elevated transition-colors select-none">
+                    <span class="text-xs font-bold text-text-muted uppercase tracking-wide">Session Settings</span>
+                    <i class="fas fa-chevron-down text-[10px] text-text-dim transition-transform group-open:rotate-180"></i>
+                </summary>
+                <div class="px-4 pb-4 space-y-4">
+                    <div>
+                        <label class="block text-xs text-text-dim mb-1">Language Code</label>
+                        <div class="relative">
+                            <select id="config-language-code" class="w-full bg-surface-elevated border border-border rounded-md px-3 py-2 text-xs text-text-main focus:border-primary outline-none appearance-none">
+                                <option value="en-US" selected>English (US)</option>
+                                <option value="en-GB">English (UK)</option>
+                                <option value="hi-IN">Hindi (India)</option>
+                                <option value="es-ES">Spanish (Spain)</option>
+                                <option value="fr-FR">French (France)</option>
+                                <option value="de-DE">German (Germany)</option>
+                                <option value="it-IT">Italian (Italy)</option>
+                                <option value="pt-BR">Portuguese (Brazil)</option>
+                                <option value="ja-JP">Japanese (Japan)</option>
+                                <option value="ko-KR">Korean (Korea)</option>
+                                <option value="zh-CN">Chinese (Simplified)</option>
+                                <option value="zh-TW">Chinese (Traditional)</option>
+                            </select>
+                            <i class="fas fa-caret-down text-text-dim absolute right-2 top-2.5 pointer-events-none text-xs"></i>
+                        </div>
+                    </div>
+                    <div>
+                        <div class="flex justify-between text-xs mb-2">
+                            <span class="text-text-main">TTS Speed</span>
+                            <span id="ttsSpeedValue" class="text-text-main font-mono">1.0</span>
+                        </div>
+                        <input type="range" id="config-tts-speed" min="0.5" max="4.0" value="1.0" step="0.1" class="w-full">
+                    </div>
+                    <div>
+                        <div class="flex justify-between text-xs mb-2">
+                            <span class="text-text-main">TTS Pitch</span>
+                            <span id="ttsPitchValue" class="text-text-main font-mono">0</span>
+                        </div>
+                        <input type="range" id="config-tts-pitch" min="-20" max="20" value="0" step="1" class="w-full">
+                    </div>
+                    <div>
+                        <div class="flex justify-between text-xs mb-2">
+                            <span class="text-text-main">TTS Timeout (ms)</span>
+                            <span id="ttsTimeoutValue" class="text-text-main font-mono">5000</span>
+                        </div>
+                        <input type="range" id="config-tts-timeout" min="500" max="10000" value="5000" step="500" class="w-full">
+                    </div>
+                </div>
+            </details>
+
+            <!-- Stream Configuration -->
+            <details class="group border-b border-border">
+                <summary class="flex items-center justify-between px-4 py-3 cursor-pointer hover:bg-surface-elevated transition-colors select-none">
+                    <span class="text-xs font-bold text-text-muted uppercase tracking-wide">Stream Configuration</span>
+                    <i class="fas fa-chevron-down text-[10px] text-text-dim transition-transform group-open:rotate-180"></i>
+                </summary>
+                <div class="px-4 pb-4 space-y-4">
+                    <div>
+                        <label class="block text-xs text-text-dim mb-1">Protocol</label>
+                        <div class="relative">
+                            <select id="config-protocol" class="w-full bg-surface-elevated border border-border rounded-md px-3 py-2 text-xs text-text-main focus:border-primary outline-none appearance-none">
+                                <option value="websocket" selected>WebSocket</option>
+                                <option value="grpc">gRPC</option>
+                            </select>
+                            <i class="fas fa-caret-down text-text-dim absolute right-2 top-2.5 pointer-events-none text-xs"></i>
+                        </div>
+                    </div>
+                    <div>
+                        <div class="flex justify-between text-xs mb-2">
+                            <span class="text-text-main">Buffer Size (bytes)</span>
+                            <span id="bufferSizeValue" class="text-text-main font-mono">4096</span>
+                        </div>
+                        <input type="range" id="config-buffer-size" min="512" max="8192" value="4096" step="512" class="w-full">
+                    </div>
+                    <div>
+                        <div class="flex justify-between text-xs mb-2">
+                            <span class="text-text-main">Keepalive (seconds)</span>
+                            <span id="keepaliveValue" class="text-text-main font-mono">120</span>
+                        </div>
+                        <input type="range" id="config-keepalive" min="30" max="300" value="120" step="30" class="w-full">
+                    </div>
+                    <div>
+                        <div class="flex justify-between text-xs mb-2">
+                            <span class="text-text-main">Reconnection Attempts</span>
+                            <span id="reconnectValue" class="text-text-main font-mono">3</span>
+                        </div>
+                        <input type="range" id="config-reconnect-attempts" min="1" max="10" value="3" step="1" class="w-full">
+                    </div>
+                </div>
+            </details>
+
             <!-- Native Features -->
             <details class="group border-b border-border">
                 <summary class="flex items-center justify-between px-4 py-3 cursor-pointer hover:bg-surface-elevated transition-colors select-none">
@@ -256,13 +413,22 @@
                         <i class="fas fa-info-circle mt-0.5"></i>
                         <span>Requires v1alpha API</span>
                     </div>
-                    
+
                     <div class="flex items-center justify-between">
                         <span class="text-xs text-text-main">Affective Dialog</span>
                         <label class="md3-switch">
                             <input type="checkbox" id="config-affective" class="native-feature-toggle" onchange="handleFeatureCompatibility()">
                             <span class="slider"></span>
                         </label>
+                    </div>
+                    <div id="affective-options" class="space-y-3 pt-2 border-t border-border hidden">
+                        <div>
+                            <div class="flex justify-between text-xs mb-2">
+                                <span class="text-text-main">Intensity</span>
+                                <span id="affectiveIntensityValue" class="text-text-main font-mono">5</span>
+                            </div>
+                            <input type="range" id="config-affective-intensity" min="1" max="10" value="5" step="1" class="w-full">
+                        </div>
                     </div>
                     <p id="affective-warning" class="text-[10px] text-orange-400 hidden">Requires AUDIO mode</p>
 
@@ -272,6 +438,26 @@
                             <input type="checkbox" id="config-proactive" class="native-feature-toggle" onchange="handleFeatureCompatibility()">
                             <span class="slider"></span>
                         </label>
+                    </div>
+                    <div id="proactive-options" class="space-y-3 pt-2 border-t border-border hidden">
+                        <div>
+                            <label class="block text-xs text-text-dim mb-1">Trigger</label>
+                            <div class="relative">
+                                <select id="config-proactive-trigger" class="w-full bg-surface-elevated border border-border rounded-md px-3 py-2 text-xs text-text-main focus:border-primary outline-none appearance-none">
+                                    <option value="pause" selected>Pause</option>
+                                    <option value="silence">Silence</option>
+                                    <option value="gesture">Gesture</option>
+                                </select>
+                                <i class="fas fa-caret-down text-text-dim absolute right-2 top-2.5 pointer-events-none text-xs"></i>
+                            </div>
+                        </div>
+                        <div>
+                            <div class="flex justify-between text-xs mb-2">
+                                <span class="text-text-main">Wait Window (ms)</span>
+                                <span id="proactiveWaitValue" class="text-text-main font-mono">3000</span>
+                            </div>
+                            <input type="range" id="config-proactive-wait" min="1000" max="10000" value="3000" step="500" class="w-full">
+                        </div>
                     </div>
                 </div>
             </details>
@@ -356,6 +542,41 @@
                                 <span id="silenceValue" class="text-text-main font-mono">300</span>
                             </div>
                             <input type="range" id="config-silence-duration" min="100" max="2000" value="300" step="100" class="w-full">
+                        </div>
+                        <div>
+                            <div class="flex justify-between text-xs mb-2">
+                                <span class="text-text-main">Interruption Sensitivity</span>
+                                <span id="interruptionValue" class="text-text-main font-mono">3</span>
+                            </div>
+                            <input type="range" id="config-interruption-sensitivity" min="1" max="5" value="3" step="1" class="w-full">
+                        </div>
+                        <div>
+                            <div class="flex justify-between text-xs mb-2">
+                                <span class="text-text-main">End of Speech Threshold (dB)</span>
+                                <span id="eosThresholdValue" class="text-text-main font-mono">-40</span>
+                            </div>
+                            <input type="range" id="config-eos-threshold" min="-60" max="-20" value="-40" step="5" class="w-full">
+                        </div>
+                        <div>
+                            <div class="flex justify-between text-xs mb-2">
+                                <span class="text-text-main">End of Speech Duration (ms)</span>
+                                <span id="eosDurationValue" class="text-text-main font-mono">800</span>
+                            </div>
+                            <input type="range" id="config-eos-duration" min="100" max="2000" value="800" step="100" class="w-full">
+                        </div>
+                        <div>
+                            <div class="flex justify-between text-xs mb-2">
+                                <span class="text-text-main">Barge-in Threshold</span>
+                                <span id="bargeInValue" class="text-text-main font-mono">0.5</span>
+                            </div>
+                            <input type="range" id="config-barge-in-threshold" min="0.1" max="0.9" value="0.5" step="0.1" class="w-full">
+                        </div>
+                        <div>
+                            <div class="flex justify-between text-xs mb-2">
+                                <span class="text-text-main">Barge-in Delay (ms)</span>
+                                <span id="bargeInDelayValue" class="text-text-main font-mono">500</span>
+                            </div>
+                            <input type="range" id="config-barge-in-delay" min="0" max="1000" value="500" step="50" class="w-full">
                         </div>
                     </div>
                 </div>
@@ -503,13 +724,24 @@
             const affective = document.getElementById('config-affective').checked;
             const proactive = document.getElementById('config-proactive').checked;
             const notice = document.getElementById('api-version-notice');
-            
+
             if (affective || proactive) {
                 notice.style.display = 'flex';
                 notice.classList.remove('hidden');
             } else {
                 notice.classList.add('hidden');
             }
+
+            // Show/hide affective options
+            const affectiveOptions = document.getElementById('affective-options');
+            if(affective) affectiveOptions.classList.remove('hidden');
+            else affectiveOptions.classList.add('hidden');
+
+            // Show/hide proactive options
+            const proactiveOptions = document.getElementById('proactive-options');
+            if(proactive) proactiveOptions.classList.remove('hidden');
+            else proactiveOptions.classList.add('hidden');
+
             updateActiveFeatures();
         }
 
@@ -757,17 +989,46 @@
                     top_p: parseFloat(document.getElementById('param-top-p').value),
                     response_modality: document.getElementById('config-response-modality').value,
                     media_resolution: document.getElementById('config-media-resolution').value,
+                    // Media Constraints
+                    sample_rate: parseInt(document.getElementById('config-sample-rate').value),
+                    channel_count: parseInt(document.getElementById('config-channel-count').value),
+                    audio_codec: document.getElementById('config-audio-codec').value,
+                    bitrate: parseInt(document.getElementById('config-bitrate').value),
+                    echo_cancellation: document.getElementById('config-echo-cancellation').checked,
+                    noise_suppression: document.getElementById('config-noise-suppression').checked,
+                    // Session Settings
+                    language_code: document.getElementById('config-language-code').value,
+                    tts_speed: parseFloat(document.getElementById('config-tts-speed').value),
+                    tts_pitch: parseInt(document.getElementById('config-tts-pitch').value),
+                    tts_timeout: parseInt(document.getElementById('config-tts-timeout').value),
+                    // Stream Configuration
+                    protocol: document.getElementById('config-protocol').value,
+                    buffer_size: parseInt(document.getElementById('config-buffer-size').value),
+                    keepalive: parseInt(document.getElementById('config-keepalive').value),
+                    reconnect_attempts: parseInt(document.getElementById('config-reconnect-attempts').value),
+                    // Native Features
                     affective_dialog: document.getElementById('config-affective').checked,
+                    affective_intensity: parseInt(document.getElementById('config-affective-intensity').value),
                     proactive_audio: document.getElementById('config-proactive').checked,
-                    input_transcription: document.getElementById('config-input-transcription').checked,
-                    output_transcription: document.getElementById('config-output-transcription').checked,
+                    proactive_trigger: document.getElementById('config-proactive-trigger').value,
+                    proactive_wait_window: parseInt(document.getElementById('config-proactive-wait').value),
+                    // Thinking
                     thinking_enabled: document.getElementById('config-thinking').checked,
                     thinking_budget: parseInt(document.getElementById('config-budget').value),
                     include_thoughts: document.getElementById('config-include-thoughts').checked,
+                    // VAD
                     vad_enabled: document.getElementById('config-vad').checked,
                     start_sensitivity: document.getElementById('config-start-sensitivity').value,
                     end_sensitivity: document.getElementById('config-end-sensitivity').value,
                     silence_duration: parseInt(document.getElementById('config-silence-duration').value),
+                    interruption_sensitivity: parseInt(document.getElementById('config-interruption-sensitivity').value),
+                    eos_threshold: parseInt(document.getElementById('config-eos-threshold').value),
+                    eos_duration: parseInt(document.getElementById('config-eos-duration').value),
+                    barge_in_threshold: parseFloat(document.getElementById('config-barge-in-threshold').value),
+                    barge_in_delay: parseInt(document.getElementById('config-barge-in-delay').value),
+                    // Transcription
+                    input_transcription: document.getElementById('config-input-transcription').checked,
+                    output_transcription: document.getElementById('config-output-transcription').checked,
                     turn_coverage: document.getElementById('config-turn-coverage').value
                 };
 
@@ -938,10 +1199,25 @@
             document.querySelectorAll('input[type=range]').forEach(input => {
                 input.addEventListener('input', (e) => {
                     const id = e.target.id;
-                    if(id === 'param-temp') document.getElementById('tempValue').innerText = e.target.value;
-                    if(id === 'param-top-p') document.getElementById('topPValue').innerText = e.target.value;
-                    if(id === 'config-budget') document.getElementById('budgetValue').innerText = e.target.value;
-                    if(id === 'config-silence-duration') document.getElementById('silenceValue').innerText = e.target.value;
+                    const value = e.target.value;
+                    if(id === 'param-temp') document.getElementById('tempValue').innerText = value;
+                    if(id === 'param-top-p') document.getElementById('topPValue').innerText = value;
+                    if(id === 'config-budget') document.getElementById('budgetValue').innerText = value;
+                    if(id === 'config-silence-duration') document.getElementById('silenceValue').innerText = value;
+                    if(id === 'config-bitrate') document.getElementById('bitrateValue').innerText = value;
+                    if(id === 'config-tts-speed') document.getElementById('ttsSpeedValue').innerText = value;
+                    if(id === 'config-tts-pitch') document.getElementById('ttsPitchValue').innerText = value;
+                    if(id === 'config-tts-timeout') document.getElementById('ttsTimeoutValue').innerText = value;
+                    if(id === 'config-buffer-size') document.getElementById('bufferSizeValue').innerText = value;
+                    if(id === 'config-keepalive') document.getElementById('keepaliveValue').innerText = value;
+                    if(id === 'config-reconnect-attempts') document.getElementById('reconnectValue').innerText = value;
+                    if(id === 'config-affective-intensity') document.getElementById('affectiveIntensityValue').innerText = value;
+                    if(id === 'config-proactive-wait') document.getElementById('proactiveWaitValue').innerText = value;
+                    if(id === 'config-interruption-sensitivity') document.getElementById('interruptionValue').innerText = value;
+                    if(id === 'config-eos-threshold') document.getElementById('eosThresholdValue').innerText = value;
+                    if(id === 'config-eos-duration') document.getElementById('eosDurationValue').innerText = value;
+                    if(id === 'config-barge-in-threshold') document.getElementById('bargeInValue').innerText = value;
+                    if(id === 'config-barge-in-delay') document.getElementById('bargeInDelayValue').innerText = value;
                 });
             });
 
