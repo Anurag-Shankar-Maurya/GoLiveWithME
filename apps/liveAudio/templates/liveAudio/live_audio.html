@@ -827,7 +827,7 @@
         // Initialize Defaults Function
         function initializeDefaults() {
             // Set performance optimized defaults
-            
+
             // 1. Disable Thinking Mode (for speed)
             const thinkingToggle = document.getElementById('config-thinking');
             if(thinkingToggle) {
@@ -854,8 +854,41 @@
                 silenceSlider.value = 300;
                 if(silenceDisplay) silenceDisplay.innerText = "300";
             }
-            
-            // 5. Default System Instructions
+
+            // 5. Configure VAD for better self-interruption prevention
+            // Reduce interruption sensitivity (default 3 → 2)
+            const interruptionSlider = document.getElementById('config-interruption-sensitivity');
+            const interruptionDisplay = document.getElementById('interruptionValue');
+            if(interruptionSlider) {
+                interruptionSlider.value = 2;
+                if(interruptionDisplay) interruptionDisplay.innerText = "2";
+            }
+
+            // Increase barge-in threshold (default 0.5 → 0.7)
+            const bargeInSlider = document.getElementById('config-barge-in-threshold');
+            const bargeInDisplay = document.getElementById('bargeInValue');
+            if(bargeInSlider) {
+                bargeInSlider.value = 0.7;
+                if(bargeInDisplay) bargeInDisplay.innerText = "0.7";
+            }
+
+            // Increase barge-in delay (default 500ms → 700ms)
+            const bargeInDelaySlider = document.getElementById('config-barge-in-delay');
+            const bargeInDelayDisplay = document.getElementById('bargeInDelayValue');
+            if(bargeInDelaySlider) {
+                bargeInDelaySlider.value = 700;
+                if(bargeInDelayDisplay) bargeInDelayDisplay.innerText = "700";
+            }
+
+            // Make EOS threshold less sensitive (default -40 → -30 dB)
+            const eosThresholdSlider = document.getElementById('config-eos-threshold');
+            const eosThresholdDisplay = document.getElementById('eosThresholdValue');
+            if(eosThresholdSlider) {
+                eosThresholdSlider.value = -30;
+                if(eosThresholdDisplay) eosThresholdDisplay.innerText = "-30";
+            }
+
+            // 6. Default System Instructions
             const sysInst = document.getElementById('systemInstructions');
             if(sysInst && !sysInst.value) {
                 sysInst.value = "You are a helpful, fast AI assistant.";

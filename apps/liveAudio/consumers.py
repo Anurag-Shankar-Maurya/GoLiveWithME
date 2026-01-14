@@ -2,7 +2,9 @@ import asyncio
 import base64
 import io
 import json
+import math
 import os
+import struct
 import traceback
 
 import cv2
@@ -19,6 +21,10 @@ CHANNELS = 1
 SEND_SAMPLE_RATE = 16000
 RECEIVE_SAMPLE_RATE = 24000
 CHUNK_SIZE = 1024
+
+# Barge-in detection thresholds
+BARGE_IN_THRESHOLD_DB = -25.0  # dB threshold for barge-in detection
+BARGE_IN_MIN_DURATION = 3      # Minimum chunks above threshold to trigger barge-in
 
 MODEL = "models/gemini-2.5-flash-native-audio-preview-12-2025"
 
@@ -58,6 +64,24 @@ CONFIG = types.LiveConnectConfig(
 pya = pyaudio.PyAudio()
 
 
+def calculate_rms(audio_data):
+    """Calculate RMS (Root Mean Square) of audio data for volume detection"""
+    # Convert bytes to 16-bit signed integers
+    samples = struct.unpack('<' + 'h' * (len(audio_data) // 2), audio_data)
+
+    # Calculate RMS
+    sum_squares = sum(sample ** 2 for sample in samples)
+    rms = math.sqrt(sum_squares / len(samples))
+
+    # Convert to dB (reference level: max 16-bit value)
+    if rms > 0:
+        db = 20 * math.log10(rms / 32767.0)
+    else:
+        db = -96.0  # Very quiet
+
+    return db
+
+
 class LiveAudioConsumer(AsyncWebsocketConsumer):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -68,6 +92,10 @@ class LiveAudioConsumer(AsyncWebsocketConsumer):
         self.audio_stream = None
         self.is_connected_to_gemini = False
         self.tasks = {}  # Track running tasks
+        self.is_system_speaking = False  # Track when system is outputting audio
+        self.system_speech_end_time = None  # Track when system speech should end
+        self.last_audio_received = None  # Track last time we received audio from Gemini
+        self.barge_in_counter = 0  # Track consecutive chunks above barge-in threshold
 
     async def connect(self):
         # Check authentication
@@ -314,6 +342,7 @@ class LiveAudioConsumer(AsyncWebsocketConsumer):
                 tg.create_task(self.send_realtime())
                 tg.create_task(self.receive_audio())
                 tg.create_task(self.play_audio())
+                tg.create_task(self.monitor_speech_end())
 
                 # Start mode-specific tasks
                 if "audio" in self.modes:
@@ -488,7 +517,32 @@ class LiveAudioConsumer(AsyncWebsocketConsumer):
             kwargs = {}
         while True:
             data = await asyncio.to_thread(self.audio_stream.read, CHUNK_SIZE, **kwargs)
-            await self.out_queue.put({"data": data, "mime_type": "audio/pcm"})
+
+            if not self.is_system_speaking:
+                # Normal operation - send all audio when system is not speaking
+                await self.out_queue.put({"data": data, "mime_type": "audio/pcm"})
+                # Reset barge-in counter when not speaking
+                self.barge_in_counter = 0
+            else:
+                # System is speaking - check for barge-in
+                audio_level_db = calculate_rms(data)
+
+                if audio_level_db > BARGE_IN_THRESHOLD_DB:
+                    # Audio is loud enough - increment counter
+                    self.barge_in_counter += 1
+
+                    # If sustained loud audio detected, allow barge-in
+                    if self.barge_in_counter >= BARGE_IN_MIN_DURATION:
+                        print(f"[{self.scope['user'].username}] Barge-in detected ({audio_level_db:.1f}dB, {self.barge_in_counter} chunks)")
+                        await self.out_queue.put({"data": data, "mime_type": "audio/pcm"})
+                        # Reset counter after successful barge-in
+                        self.barge_in_counter = 0
+                else:
+                    # Audio not loud enough - reset counter
+                    self.barge_in_counter = 0
+
+                # Small delay to prevent tight loop when system is speaking
+                await asyncio.sleep(0.01)
 
     async def receive_audio(self):
         "Background task to read from the websocket and write pcm chunks to the output queue"
@@ -572,6 +626,21 @@ class LiveAudioConsumer(AsyncWebsocketConsumer):
             while not self.audio_in_queue.empty():
                 self.audio_in_queue.get_nowait()
 
+    async def monitor_speech_end(self):
+        """Monitor when system speech ends and reset the speaking flag"""
+        while True:
+            await asyncio.sleep(0.1)  # Check every 100ms
+
+            if self.is_system_speaking and self.last_audio_received:
+                current_time = asyncio.get_event_loop().time()
+                time_since_last_audio = current_time - self.last_audio_received
+
+                # If no audio received for 500ms, consider speech ended
+                if time_since_last_audio > 0.5:  # 500ms threshold
+                    self.is_system_speaking = False
+                    self.last_audio_received = None
+                    print(f"[{self.scope['user'].username}] System stopped speaking")
+
     async def play_audio(self):
         stream = await asyncio.to_thread(
             pya.open,
@@ -583,6 +652,16 @@ class LiveAudioConsumer(AsyncWebsocketConsumer):
         try:
             while True:
                 bytestream = await self.audio_in_queue.get()
+
+                # Set system speaking flag when we start receiving audio
+                if not self.is_system_speaking:
+                    self.is_system_speaking = True
+                    self.last_audio_received = asyncio.get_event_loop().time()
+                    print(f"[{self.scope['user'].username}] System started speaking")
+
+                # Update timestamp for speech monitoring
+                self.last_audio_received = asyncio.get_event_loop().time()
+
                 await asyncio.to_thread(stream.write, bytestream)
         finally:
             stream.close()
