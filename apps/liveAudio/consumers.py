@@ -533,8 +533,22 @@ class LiveAudioConsumer(AsyncWebsocketConsumer):
 
                     # If sustained loud audio detected, allow barge-in
                     if self.barge_in_counter >= BARGE_IN_MIN_DURATION:
-                        print(f"[{self.scope['user'].username}] Barge-in detected ({audio_level_db:.1f}dB, {self.barge_in_counter} chunks)")
+                        print(f"[{self.scope['user'].username}] Barge-in detected ({audio_level_db:.1f}dB, {self.barge_in_counter} chunks) - stopping system speech")
+
+                        # Stop system speech immediately
+                        self.is_system_speaking = False
+                        self.last_audio_received = None
+
+                        # Clear any queued audio to stop playback
+                        try:
+                            while not self.audio_in_queue.empty():
+                                self.audio_in_queue.get_nowait()
+                        except Exception:
+                            pass
+
+                        # Send barge-in audio to Gemini
                         await self.out_queue.put({"data": data, "mime_type": "audio/pcm"})
+
                         # Reset counter after successful barge-in
                         self.barge_in_counter = 0
                 else:
