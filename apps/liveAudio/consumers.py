@@ -311,6 +311,30 @@ class LiveAudioConsumer(AsyncWebsocketConsumer):
             "modes": list(self.modes)
         }))
 
+    async def _run_session_tasks(self, session, tg):
+        """Common session task setup for both new and resumed sessions"""
+        self.session = session
+        self.audio_in_queue = asyncio.Queue()
+        self.out_queue = asyncio.Queue(maxsize=10)
+
+        # Start core tasks
+        tg.create_task(self.send_realtime())
+        tg.create_task(self.receive_audio())
+        tg.create_task(self.play_audio())
+        tg.create_task(self.monitor_speech_end())
+
+        # Start mode-specific tasks
+        if "audio" in self.modes:
+            self.tasks["audio"] = tg.create_task(self.listen_audio())
+        if "camera" in self.modes:
+            self.tasks["camera"] = tg.create_task(self.get_frames())
+        if "screen" in self.modes:
+            self.tasks["screen"] = tg.create_task(self.get_screen())
+
+        # Keep the session alive
+        while True:
+            await asyncio.sleep(1)
+
     async def run_gemini_session(self, config, frontend_session_handle=None):
         try:
             # Get previous session handle from Django cache or frontend
@@ -319,40 +343,41 @@ class LiveAudioConsumer(AsyncWebsocketConsumer):
 
             print(f"[{self.scope['user'].username}] Starting session with modes: {self.modes}")
 
-            # Add session resumption config if handle exists
+            # Try session resumption first if handle exists
             if session_handle:
-                print(f"[{self.scope['user'].username}] Resuming session with handle: {session_handle}")
+                print(f"[{self.scope['user'].username}] Attempting to resume session with handle: {session_handle}")
                 config.session_resumption = types.SessionResumptionConfig(
                     handle=session_handle
                 )
+
+                try:
+                    async with (
+                        self.client.aio.live.connect(model=MODEL, config=config) as session,
+                        asyncio.TaskGroup() as tg,
+                    ):
+                        await self._run_session_tasks(session, tg)
+                except Exception as e:
+                    error_msg = str(e).lower()
+                    if "invalid session handle" in error_msg or "session" in error_msg and ("invalid" in error_msg or "not found" in error_msg):
+                        print(f"[{self.scope['user'].username}] Session handle invalid, starting fresh session")
+                        # Clear invalid handle from cache
+                        cache.delete(f"session_handle_{self.scope['user'].id}")
+                        # Start new session without resumption
+                        config.session_resumption = None
+                        async with (
+                            self.client.aio.live.connect(model=MODEL, config=config) as session,
+                            asyncio.TaskGroup() as tg,
+                        ):
+                            await self._run_session_tasks(session, tg)
+                    else:
+                        raise e
             else:
                 print(f"[{self.scope['user'].username}] Starting new session (no previous handle found)")
-
-            async with (
-                self.client.aio.live.connect(model=MODEL, config=config) as session,
-                asyncio.TaskGroup() as tg,
-            ):
-                self.session = session
-                self.audio_in_queue = asyncio.Queue()
-                self.out_queue = asyncio.Queue(maxsize=10)
-
-                # Start core tasks
-                tg.create_task(self.send_realtime())
-                tg.create_task(self.receive_audio())
-                tg.create_task(self.play_audio())
-                tg.create_task(self.monitor_speech_end())
-
-                # Start mode-specific tasks
-                if "audio" in self.modes:
-                    self.tasks["audio"] = tg.create_task(self.listen_audio())
-                if "camera" in self.modes:
-                    self.tasks["camera"] = tg.create_task(self.get_frames())
-                if "screen" in self.modes:
-                    self.tasks["screen"] = tg.create_task(self.get_screen())
-
-                # Keep the session alive
-                while True:
-                    await asyncio.sleep(1)
+                async with (
+                    self.client.aio.live.connect(model=MODEL, config=config) as session,
+                    asyncio.TaskGroup() as tg,
+                ):
+                    await self._run_session_tasks(session, tg)
         except asyncio.CancelledError:
             pass
         except Exception as e:
