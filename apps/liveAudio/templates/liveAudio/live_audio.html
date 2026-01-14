@@ -750,6 +750,7 @@
 
                 const config = {
                     session_handle: storedHandle,
+                    modes: Array.from(activeModes),  // Send the selected modes
                     voice: document.getElementById('config-voice').value,
                     system_instructions: document.getElementById('systemInstructions').value,
                     temperature: parseFloat(document.getElementById('param-temp').value),
@@ -855,9 +856,21 @@
         }
 
         startBtn.addEventListener('click', () => {
+            // Ensure audio is always active (mandatory)
             activeModes.add('audio');
             const audioBtn = document.querySelector('.mode-toggle[data-mode="audio"]');
             if(audioBtn) audioBtn.setAttribute('data-active', 'true');
+
+            // Update UI to reflect current active modes
+            modeToggles.forEach(btn => {
+                const mode = btn.dataset.mode;
+                if (activeModes.has(mode)) {
+                    btn.setAttribute('data-active', 'true');
+                } else {
+                    btn.setAttribute('data-active', 'false');
+                }
+            });
+
             connect();
         });
 
