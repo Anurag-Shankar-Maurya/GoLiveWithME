@@ -8,13 +8,14 @@ cbor2==5.8.0
 certifi==2026.1.4
 cffi==2.0.0
 channels==4.3.2
-django-cors-headers==4.4.0
 charset-normalizer==3.4.4
 constantly==23.10.4
 cryptography==46.0.3
 daphne==4.2.1
 distro==1.9.0
 Django==6.0.1
+django-cors-headers==4.4.0
+django-htmx==1.27.0
 google-auth==2.47.0
 google-genai==1.57.0
 h11==0.16.0
